@@ -170,6 +170,24 @@ body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; ove
 .gauge .g-small { font-size: 12px; fill: var(--muted); }
 .gauge .g-end { font-size: 11px; fill: var(--faint); }
 @media (prefers-reduced-motion: reduce) { .gauge .g-arc { animation: none; } }
+.apps { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+.app-card { display: flex; flex-direction: column; gap: 8px; border-top: 3px solid var(--line); }
+.app-card.s-ok { border-top-color: var(--good); } .app-card.s-warn { border-top-color: var(--warn); } .app-card.s-bad { border-top-color: var(--bad); }
+.app-card.s-off { opacity: .85; border-top-style: dashed; }
+.app-top { display: flex; gap: 12px; align-items: center; }
+.app-ic { width: 42px; height: 42px; border-radius: 12px; background: var(--card-2); display: grid; place-items: center; font-size: 22px; flex: none; }
+.app-name { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.app-name h2 { margin: 0; font-size: 17px; }
+.app-st { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 650; padding: 2px 9px 2px 3px; border-radius: 999px; width: max-content; background: var(--card-2); color: var(--muted); }
+.app-st .m { width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center; font-size: 10px; color: #fff; background: var(--faint); }
+.app-st.ok { color: var(--good); background: color-mix(in srgb, var(--good) 12%, transparent); } .app-st.ok .m { background: var(--good); }
+.app-st.warn { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); } .app-st.warn .m { background: var(--warn); }
+.app-st.bad { color: var(--bad); background: color-mix(in srgb, var(--bad) 12%, transparent); } .app-st.bad .m { background: var(--bad); }
+.app-what { margin: 0; font-size: 13.5px; color: var(--muted); }
+.app-fact { font-size: 14px; font-weight: 600; }
+.app-why { font-size: 12.5px; color: var(--faint); }
+.app-act { display: flex; gap: 8px; flex-wrap: wrap; margin-top: auto; padding-top: 6px; }
+.app-act .pill { font-size: 12.5px; padding: 5px 11px; }
 .pick { cursor: pointer; border-radius: 8px; transition: background .15s ease; }
 .pick:hover, .pick:focus-visible { background: var(--card-2); outline: none; }
 li.pick { padding-left: 6px; padding-right: 6px; margin: 0 -6px; }
@@ -578,7 +596,8 @@ footer a { color: var(--muted); }
   </section>
 </div>
 <main class="pager" id="pager">
-  <section class="view on" data-view="overview"><div class="wrap" id="v-overview"><div class="grid g-21"><div class="skel"></div><div class="skel"></div></div></div><footer class="foot wrap"></footer></section>
+  <section class="view on" data-view="home"><div class="wrap" id="v-home"><div class="grid g3"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div></div><footer class="foot wrap"></footer></section>
+  <section class="view" data-view="overview"><div class="wrap" id="v-overview"></div><footer class="foot wrap"></footer></section>
   <section class="view" data-view="flow"><div class="wrap" id="v-flow"></div><footer class="foot wrap"></footer></section>
   <section class="view" data-view="money"><div class="wrap" id="v-money"></div><footer class="foot wrap"></footer></section>
   <section class="view" data-view="budget"><div class="wrap" id="v-budget"></div><footer class="foot wrap"></footer></section>
@@ -602,7 +621,7 @@ footer a { color: var(--muted); }
   /* =========================================================
    * State, storage, formatting
    * ======================================================= */
-  var S = { ui: { alerts: 'all', tasks: 'today', tx: 'all', txq: '', vcat: 'all', vowner: 'all', review: 0, bud: 'all', budSort: 'used', invRange: '3y', invAcc: '', study: 'day', studyDow: null, txDay: '', txAcc: '', txCat: '', txN: 25 }, data: null, view: 'overview', filter: 'problems', hidden: {}, loadedAt: 0, stale: false, moneyMonth: null, legendOff: {}, animate: true };
+  var S = { ui: { alerts: 'all', tasks: 'today', tx: 'all', txq: '', vcat: 'all', vowner: 'all', review: 0, bud: 'all', budSort: 'used', invRange: '3y', invAcc: '', study: 'day', studyDow: null, txDay: '', txAcc: '', txCat: '', txN: 25 }, data: null, view: 'home', filter: 'problems', hidden: {}, loadedAt: 0, stale: false, moneyMonth: null, legendOff: {}, animate: true };
   var LS = { data: 'dash:last', hidden: 'dash:hidden', theme: 'dash:theme', cfg: 'dash:cfg', hint: 'dash:hint' };
   var lsGet = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
   var lsSet = function (k, v) { try { localStorage.setItem(k, v); } catch (e) { /* unavailable */ } };
@@ -671,6 +690,7 @@ footer a { color: var(--muted); }
   var each = function (root, sel, fn) { Array.prototype.forEach.call(root.querySelectorAll(sel), fn); };
 
   var ICON = {
+    home: '<circle cx="5" cy="5" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="12" cy="19" r="2"/><circle cx="19" cy="19" r="2"/>',
     overview: '<path d="M3 13h8V3H3z"/><path d="M13 21h8V11h-8z"/><path d="M13 3v6h8V3z"/><path d="M3 21h8v-6H3z"/>',
     flow: '<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
     money: '<rect x="2" y="6" width="20" height="13" rx="2"/><path d="M2 10h20"/><path d="M6 15h3"/>',
@@ -689,7 +709,7 @@ footer a { color: var(--muted); }
   };
 
   var VIEWS = [
-    { key: 'overview', label: 'Overview' }, { key: 'flow', label: 'Flow' }, { key: 'money', label: 'Money' },
+    { key: 'home', label: 'Home' }, { key: 'overview', label: 'Overview' }, { key: 'flow', label: 'Flow' }, { key: 'money', label: 'Money' },
     { key: 'budget', label: 'Budget' }, { key: 'garage', label: 'Garage' }, { key: 'vault', label: 'Vault' }, { key: 'life', label: 'Life' }, { key: 'health', label: 'Health' }
   ];
   var SRC_LABEL = { flow: 'Flow', finance: 'Money', garage: 'Garage', vault: 'Vault', career: 'NextRole', voyage: 'Voyage', nest: 'Nest', cross: 'Across apps' };
@@ -1564,7 +1584,7 @@ footer a { color: var(--muted); }
    * time, so the page shows sooner. A tab still waiting is drawn at once if you
    * swipe or tap to it first.
    */
-  var VIEW_FN = { overview: viewOverview, flow: viewFlow, money: viewMoney, budget: viewBudget, garage: viewGarage, vault: viewVault, life: viewLife, health: viewHealth };
+  var VIEW_FN = { home: viewHome, overview: viewOverview, flow: viewFlow, money: viewMoney, budget: viewBudget, garage: viewGarage, vault: viewVault, life: viewLife, health: viewHealth };
   var pending = {}, idleJob = null;
   var idle = window.requestIdleCallback ? function (fn) { return requestIdleCallback(fn, { timeout: 400 }); } : function (fn) { return setTimeout(fn, 16); };
   var cancelIdle = window.cancelIdleCallback || clearTimeout;
@@ -1623,6 +1643,88 @@ footer a { color: var(--muted); }
     setActive(S.view, { fromHistory: true });
     pager.scrollLeft = viewIndex(S.view) * pageWidth();
     idleJob = idle(drawNextPending);
+  }
+
+  /* =========================================================
+   * Home: one card per app, what it is and whether it is connected
+   * ======================================================= */
+  var APPS = [
+    { key: 'flow', icon: '✅', prop: 'FLOW_SHEET_ID', what: 'Tasks, Top 3, habits, ACCA study time and the month-end close.' },
+    { key: 'finance', icon: '💳', prop: 'FINANCE_SHEET_ID', what: 'Spending, income, budget, accounts, bills and investments.' },
+    { key: 'garage', icon: '🚗', prop: 'GARAGE_SHEET_ID', what: 'Fuel, servicing, road tax and insurance, tolls and the car wallet.' },
+    { key: 'vault', icon: '🗂️', prop: 'VAULT_SHEET_ID', what: 'Important documents and when each one expires.' },
+    { key: 'career', icon: '🎯', prop: 'NEXTROLE_SHEET_ID', what: 'Career goals, job applications, ACCA papers and CPD.' },
+    { key: 'voyage', icon: '✈️', prop: 'VOYAGE_SHEET_ID', what: 'Trips: countdown, budget, to-dos and packing.' },
+    { key: 'nest', icon: '🏠', prop: 'NEST_SHEET_ID', what: 'Home setup: rent, house budget, must-haves and upkeep.' }
+  ];
+  var STATUS = {
+    ok: { label: 'Connected', cls: 'ok', mark: '✓' },
+    stale: { label: 'Connected · quiet', cls: 'warn', mark: '!' },
+    broken: { label: 'Sync failing', cls: 'bad', mark: '✕' },
+    error: { label: 'Can’t read sheet', cls: 'bad', mark: '✕' },
+    off: { label: 'Not set up', cls: 'off', mark: '○' }
+  };
+  function appStatus(d, k) {
+    var src = d.sources[k], row = (d.sync || []).filter(function (r) { return r.key === k; })[0];
+    if (!src || src.off) return 'off';
+    if (!src.ok) return 'error';
+    return row && STATUS[row.status] ? row.status : 'ok';
+  }
+  function appFact(k, s) {
+    if (!s) return '';
+    try {
+      if (k === 'flow') return plural(s.tasks.today.length, 'task') + ' today' + (s.tasks.overdueCount ? ' · ' + s.tasks.overdueCount + ' overdue' : '');
+      if (k === 'finance') return s.month ? rm(s.month.spent, 0) + ' spent in ' + monLabel(s.month.month, true) : '';
+      if (k === 'garage') { var c = (s.cars || [])[0]; return c ? c.name + ' · ' + rm(c.spendMonth || 0, 0) + ' this month' : 'No car yet'; }
+      if (k === 'vault') return plural(s.total, 'document') + (s.expired.length ? ' · ' + s.expired.length + ' expired' : '') + (s.expiring30.length ? ' · ' + s.expiring30.length + ' expiring soon' : '');
+      if (k === 'career') return plural(s.jobs.active, 'active application') + ' · ' + s.acca.count + ' of ' + s.acca.total + ' papers passed';
+      if (k === 'voyage') return s.next ? s.next.name + ' ' + (s.next.now ? '· on the trip now' : inDays(s.next.daysToGo)) : 'No trips planned';
+      if (k === 'nest') return s.rent ? 'Rent ' + rm(s.rent.amount, 0) + (s.rent.paid ? ' · paid' : s.rent.due ? ' · due ' + shortDate(s.rent.due) : '') : s.moveIn ? 'Move-in ' + shortDate(s.moveIn) : '';
+    } catch (e) { /* a missing field just hides the line */ }
+    return '';
+  }
+  function viewHome(host, d) {
+    var rows = APPS.map(function (a) {
+      var src = d.sources[a.key], st = appStatus(d, a.key), sync = (d.sync || []).filter(function (r) { return r.key === a.key; })[0] || {};
+      var probs = (d.issues || []).filter(function (i) { return i.source === a.key && (i.level === 'error' || i.level === 'warn') && !i.recovered; });
+      return { a: a, src: src, st: st, sync: sync, probs: probs };
+    });
+    var n = { ok: 0, attn: 0, off: 0 };
+    rows.forEach(function (r) { if (r.st === 'off') n.off++; else if (r.st === 'ok') n.ok++; else n.attn++; });
+    var html = '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap">' +
+      '<h2 style="margin:0;font-size:22px;letter-spacing:-.02em">Your apps</h2>' +
+      '<button type="button" class="linkbtn" data-go="overview">Today’s overview →</button></div>';
+    html += '<div class="tiles mini3" style="margin-bottom:14px">' +
+      tile((rows.length - n.off) + ' / ' + rows.length, 'Connected', n.off ? n.off + ' not set up' : 'All apps linked', n.off ? '' : 'good') +
+      tile(n.ok, 'Working normally', null, n.ok ? 'good' : '') +
+      tile(n.attn, 'Need a look', n.attn ? null : 'Nothing to fix', n.attn ? 'warnc' : '') + '</div>';
+    html += '<div class="apps">' + rows.map(function (r) {
+      var a = r.a, src = r.src, st = STATUS[r.st], name = src && src.name || SRC_LABEL[a.key] || a.key;
+      var view = SRC_VIEW[a.key], lc = r.sync.lastChange;
+      var why = r.st === 'off' ? 'Add <b>' + a.prop + '</b> in Script Properties (or run <b>setupDashboard</b>), then press Refresh.'
+        : r.st === 'error' ? esc(src.error || 'The sheet could not be opened.')
+        : r.st === 'broken' ? 'The app tried to save but failed' + (r.sync.failures ? ' ' + plural(r.sync.failures, 'time') : '') + (r.sync.lastFailure ? ', last ' + rel(r.sync.lastFailure, d.generatedAt) : '') + '. Check its Web App URL.'
+        : r.st === 'stale' ? (lc ? 'No saves for ' + rel(lc, d.generatedAt).replace(/ ago$/, '') + '. Fine if you have not used it.' : 'No saves seen yet.')
+        : lc ? 'Last saved ' + rel(lc, d.generatedAt) : 'Reading its sheet';
+      var fact = r.st !== 'off' && r.st !== 'error' ? appFact(a.key, src.summary) : '';
+      var errs = r.probs.filter(function (i) { return i.level === 'error'; }).length;
+      return '<div class="card app-card s-' + st.cls + '">' +
+        '<div class="app-top"><span class="app-ic" aria-hidden="true">' + a.icon + '</span><div class="app-name"><h2>' + esc(name) + '</h2>' +
+        '<span class="app-st ' + st.cls + '"><span class="m" aria-hidden="true">' + st.mark + '</span>' + st.label + '</span></div></div>' +
+        '<p class="app-what">' + esc(a.what) + '</p>' +
+        (fact ? '<div class="app-fact num">' + esc(fact) + '</div>' : '') +
+        '<div class="app-why">' + why + '</div>' +
+        '<div class="app-act">' +
+          (r.st !== 'off' && view ? '<button type="button" class="pill" data-go="' + view + '">Open tab →</button>' : '') +
+          (r.probs.length ? '<button type="button" class="pill" data-go="health">' + (errs ? '<span class="dot error"></span>' : '<span class="dot warn"></span>') + plural(r.probs.length, 'problem') + '</button>' : '') +
+          (src && !src.off ? appButton(src) : '') +
+          (src && src.url ? '<a class="pill" href="' + esc(src.url) + '" target="_blank" rel="noopener">Sheet ↗</a>' : '') +
+        '</div></div>';
+    }).join('') + '</div>';
+    html += '<div class="faint" style="font-size:12.5px;margin-top:12px">Connected = the dashboard can read the app’s sheet. Quiet = no saves for a while. Sync failing = the app tried to save and could not.</div>';
+    host.innerHTML = html;
+    bindGo(host);
+    bindAppLinks(host);
   }
 
   /* =========================================================
@@ -3022,6 +3124,7 @@ footer a { color: var(--muted); }
   function renderFooter(d) {
     var parts = Object.keys(d.sources).map(function (k) {
       var s = d.sources[k];
+      if (s.off) return '<span><span class="dot" style="margin-right:5px;background:var(--faint)"></span>' + esc(s.name) + ' <span class="faint">not set up</span></span>';
       return '<span><span class="dot ' + (s.ok ? 'ok' : 'error') + '" style="margin-right:5px"></span>' +
         (s.url ? '<a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.name) + ' sheet</a>' : esc(s.name)) +
         (s.appUrl ? ' · <a href="' + esc(s.appUrl) + '" target="_blank" rel="noopener">app</a>' : '') + ' <span class="num">' + s.ms + 'ms</span></span>';
@@ -3117,7 +3220,7 @@ footer a { color: var(--muted); }
   }
 
   var startView = (location.hash || '').replace('#', '');
-  S.view = VIEWS.some(function (v) { return v.key === startView; }) ? startView : 'overview';
+  S.view = VIEWS.some(function (v) { return v.key === startView; }) ? startView : 'home';
   renderNav();
   setActive(S.view, { fromHistory: true });
   pager.scrollLeft = viewIndex(S.view) * pageWidth();
