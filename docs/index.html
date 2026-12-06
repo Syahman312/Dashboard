@@ -17,6 +17,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
 <style>
 /* ---------- Tokens (dark is the default, like the other apps) ---------- */
 :root {
@@ -567,6 +568,91 @@ footer a { color: var(--muted); }
 #qa .hint { font-size: 12.5px; color: var(--faint); margin-top: 8px; }
 #qa .amt { font-size: 28px !important; font-weight: 700; font-variant-numeric: tabular-nums; }
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* ---------- Looks: Aurora (a), Clean blue (b), Mono amber (c). Picked in the header, saved per device. ---------- */
+:root[data-look="a"] {
+  --bg: #0b0c14; --card: rgba(255,255,255,.055); --card-2: rgba(255,255,255,.07); --card-3: rgba(255,255,255,.1); --line: rgba(255,255,255,.08);
+  --text: #f2f1f7; --muted: #b3b0c6; --faint: #7e7a96;
+  --accent: #b9a6ff; --accent-ink: #14121f;
+  --s1: #8466ee; --s2: #d9683a; --s3: #14a08a; --s4: #b38c16; --s-prev: #6d6987;
+  --grid: rgba(255,255,255,.06); --axis: rgba(255,255,255,.12);
+  --tab-on: #ffffff; --tab-on-ink: #111; --side: rgba(255,255,255,.05); --side-ink: var(--muted);
+  --hero-bg: linear-gradient(120deg, #7ee0c3 0%, #b6ec8a 55%, #e2f58b 100%); --hero-ink: #10140f;
+  --shadow: 0 1px 0 rgba(255,255,255,.05) inset, 0 20px 40px rgba(0,0,0,.35);
+  color-scheme: dark;
+}
+:root[data-look="b"] {
+  --bg: #eef0f8; --card: #ffffff; --card-2: #f4f5fb; --card-3: #e9ebf5; --line: #e6e8f2;
+  --text: #15172a; --muted: #5b6078; --faint: #8b90a6;
+  --accent: #4655f0; --accent-ink: #fff;
+  --s1: #4655f0; --s2: #12a58a; --s3: #e0702a; --s4: #c1449a; --s-prev: #c9ccd9;
+  --grid: #eef0f6; --axis: #dcdfea;
+  --tab-on: #4655f0; --tab-on-ink: #fff; --side: #ffffff; --side-ink: var(--muted);
+  --hero-bg: linear-gradient(135deg, #5b6bff, #3f4de6); --hero-ink: #ffffff; --hero-shadow: 0 14px 30px rgba(70,85,240,.35);
+  --shadow: 0 1px 2px rgba(21,23,42,.04), 0 10px 30px rgba(21,23,42,.05);
+  color-scheme: light;
+}
+:root[data-look="c"] {
+  --bg: #f5f5f3; --card: #ffffff; --card-2: #f4f3f0; --card-3: #ebe9e4; --line: #ebe9e4;
+  --text: #121212; --muted: #5f5d58; --faint: #8c8982;
+  --accent: #f4a51c; --accent-ink: #141414;
+  --s1: #c27a06; --s2: #5b6cc4; --s3: #14958a; --s4: #b5502a; --s-prev: #cfccc4;
+  --grid: #efede8; --axis: #dedbd4;
+  --tab-on: #f4a51c; --tab-on-ink: #141414; --side: #141414; --side-ink: #a8a6a0;
+  --hero-bg: #141414; --hero-ink: #ffffff;
+  --shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.05);
+  color-scheme: light;
+}
+html[data-look] { --radius: 22px; }
+html[data-look] body { font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+html[data-look] .card { border: 0; padding: 20px; }
+html[data-look] .tile { border-radius: 16px; }
+html[data-look] .pill, html[data-look] .icon-btn { border-radius: 999px; }
+html[data-look] .hero { font-size: 44px; letter-spacing: -.035em; }
+html[data-look] .top { border-bottom: 0; }
+html[data-look] .tabs { gap: 2px; padding: 4px; border-radius: 999px; background: var(--card); width: max-content; max-width: 100%; margin: 12px 0; }
+html[data-look] .tab { padding: 8px 14px; border-radius: 999px; }
+html[data-look] .tab::after { display: none; }
+html[data-look] .tab[aria-current="page"] { background: var(--tab-on); color: var(--tab-on-ink); }
+html[data-look="a"] body { background: radial-gradient(1100px 600px at 85% -10%, #3a2a6b 0%, transparent 60%), radial-gradient(900px 500px at -10% 110%, #1d2d55 0%, transparent 60%), #0b0c14; }
+html[data-look="a"] .top { background: transparent; }
+html[data-look="a"] .card { backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
+
+/* Lead card: the first card of each tab wears the look's hero colour. Tokens are re-pointed so everything inside follows. */
+html[data-look] :is(#v-home .tiles > .tile:first-child, #v-overview > .strip > .card:first-child, #v-flow > .tiles:nth-child(2) > .tile:first-child,
+  #v-money .card:has(> .eyebrow + .hero), #v-budget > .grid:nth-child(2) > .card:first-child, #v-garage > .card:nth-child(2),
+  #v-vault > .tiles:nth-child(2) > .tile:first-child, #v-life > .grid:nth-child(2) > .card:first-child) {
+  background: var(--hero-bg); box-shadow: var(--hero-shadow, var(--shadow));
+  --text: var(--hero-ink); --muted: color-mix(in srgb, var(--hero-ink) 74%, transparent); --faint: color-mix(in srgb, var(--hero-ink) 60%, transparent);
+  --card: color-mix(in srgb, var(--hero-ink) 8%, transparent); --card-2: color-mix(in srgb, var(--hero-ink) 10%, transparent);
+  --card-3: color-mix(in srgb, var(--hero-ink) 20%, transparent); --line: transparent; --accent: var(--hero-ink);
+  color: var(--text);
+}
+html[data-look] :is(#v-home .tiles > .tile:first-child) .v { color: inherit; }
+/* status colours readable on each lead card */
+:root[data-look="a"] { --lead-good: #0b6b3a; --lead-bad: #b42318; }
+:root[data-look="b"] { --lead-good: #c8ffe4; --lead-bad: #ffd6d6; }
+:root[data-look="c"] { --lead-good: #7ee2a8; --lead-bad: #ff8a80; }
+html[data-look] :is(#v-home .tiles > .tile:first-child, #v-overview > .strip > .card:first-child, #v-flow > .tiles:nth-child(2) > .tile:first-child,
+  #v-money .card:has(> .eyebrow + .hero), #v-budget > .grid:nth-child(2) > .card:first-child, #v-garage > .card:nth-child(2),
+  #v-vault > .tiles:nth-child(2) > .tile:first-child, #v-life > .grid:nth-child(2) > .card:first-child) { --good: var(--lead-good); --bad: var(--lead-bad); --warn: var(--hero-ink); }
+
+/* Wide screens: menu on the left */
+@media (min-width: 1100px) {
+  html[data-look] .top { backdrop-filter: none; -webkit-backdrop-filter: none; background: transparent; }
+  html[data-look] body { padding-left: 236px; }
+  html[data-look] .tabs { position: fixed; left: 16px; top: 16px; bottom: 16px; width: 204px; margin: 0; z-index: 40; flex-direction: column;
+    border-radius: 22px; padding: 64px 12px 12px; gap: 4px; background: var(--side); box-shadow: var(--shadow); }
+  html[data-look="a"] .tabs { backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
+  html[data-look] .tabs::before { content: "Morning"; position: absolute; top: 22px; left: 22px; font-weight: 800; font-size: 17px; letter-spacing: -.02em; color: var(--text); }
+  html[data-look="c"] .tabs::before { color: #fff; }
+  html[data-look] .tab { border-radius: 12px; padding: 10px 12px; color: var(--side-ink); }
+}
+@media (max-width: 680px) {
+  html[data-look] .bnav button[aria-current="page"] { background: var(--tab-on); color: var(--tab-on-ink); }
+  html[data-look="a"] .bnav { background: rgba(20,18,32,.78); }
+}
+#look { padding-right: 10px; appearance: none; -webkit-appearance: none; color: var(--text); }
 </style>
 </head>
 <body>
@@ -579,6 +665,7 @@ footer a { color: var(--muted); }
       </div>
       <div class="hdr-r">
         <span class="stamp" id="stamp"></span>
+        <select class="icon-btn" id="look" aria-label="Look" title="Look"><option value="">Classic</option><option value="a">Aurora</option><option value="b">Clean blue</option><option value="c">Mono amber</option></select>
         <button class="icon-btn" id="theme" type="button" aria-label="Switch light or dark theme" title="Theme"></button>
         <button class="icon-btn" id="refresh" type="button" aria-label="Refresh data"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg><span class="lbl">Refresh</span></button>
       </div>
@@ -633,7 +720,7 @@ footer a { color: var(--muted); }
    * State, storage, formatting
    * ======================================================= */
   var S = { ui: { alerts: 'all', tasks: 'today', tx: 'all', txq: '', vcat: 'all', vowner: 'all', review: 0, bud: 'all', budSort: 'used', invRange: '3y', invAcc: '', study: 'day', studyDow: null, txDay: '', txAcc: '', txCat: '', txN: 25 }, data: null, view: 'home', filter: 'problems', hidden: {}, loadedAt: 0, stale: false, moneyMonth: null, legendOff: {}, animate: true };
-  var LS = { data: 'dash:last', hidden: 'dash:hidden', theme: 'dash:theme', cfg: 'dash:cfg', hint: 'dash:hint' };
+  var LS = { data: 'dash:last', hidden: 'dash:hidden', theme: 'dash:theme', look: 'dash:look', cfg: 'dash:cfg', hint: 'dash:hint' };
   var lsGet = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
   var lsSet = function (k, v) { try { localStorage.setItem(k, v); } catch (e) { /* unavailable */ } };
   var lsRemove = function (k) { try { localStorage.removeItem(k); } catch (e) { /* unavailable */ } };
@@ -3156,9 +3243,25 @@ footer a { color: var(--muted); }
     return window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
   }
   function paintThemeBtn() { $('theme').innerHTML = svgIcon(currentTheme() === 'dark' ? 'sun' : 'moon'); }
-  var savedTheme = lsGet(LS.theme);
-  if (savedTheme === 'light' || savedTheme === 'dark') document.documentElement.setAttribute('data-theme', savedTheme);
-  paintThemeBtn();
+  // A look fixes its own light/dark; Classic keeps the light/dark button.
+  var LOOK_MODE = { a: 'dark', b: 'light', c: 'light' };
+  function applyLook(look) {
+    var root = document.documentElement, mode = LOOK_MODE[look], saved = lsGet(LS.theme);
+    if (mode) { root.setAttribute('data-look', look); root.setAttribute('data-theme', mode); }
+    else {
+      root.removeAttribute('data-look');
+      if (saved === 'light' || saved === 'dark') root.setAttribute('data-theme', saved); else root.removeAttribute('data-theme');
+    }
+    $('look').value = mode ? look : '';
+    $('theme').style.display = mode ? 'none' : '';
+    paintThemeBtn();
+  }
+  applyLook(lsGet(LS.look));
+  $('look').addEventListener('change', function () {
+    lsSet(LS.look, this.value);
+    applyLook(this.value);
+    if (S.data) { S.animate = false; renderView(); }
+  });
   $('theme').addEventListener('click', function () {
     var next = currentTheme() === 'dark' ? 'light' : 'dark';
     document.documentElement.setAttribute('data-theme', next);
