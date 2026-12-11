@@ -427,8 +427,8 @@ function readBusiness_(url, key, fetchUrl) {
   url = String(url || '').trim();
   if (!/^https:\/\/script\.google\.com\/(a\/[^\/]+\/)?macros\/s\/[\w-]+\/exec$/.test(url)) throw new Error('BUSINESS_URL must be the Business web app /exec link');
   if (!key) throw new Error('Script Property BUSINESS_KEY is not set');
-  var j;
-  try { j = JSON.parse(fetchUrl(url + '?action=summary&key=' + encodeURIComponent(key))); } catch (e) { throw new Error('Bad reply from the Business app: ' + (e && e.message || e)); }
+  var text = fetchUrl(url + '?action=summary&key=' + encodeURIComponent(key)), j;
+  try { j = JSON.parse(text); } catch (e) { throw new Error('Bad reply from the Business app (is BUSINESS_URL the /exec link?)'); }
   if (j.error) throw new Error(j.error === 'Wrong key' ? 'Wrong BUSINESS_KEY (must match SUMMARY_KEY in the Business app)' : j.error);
   var n = function (v) { return Number(v) || 0; };
   return { issues: [], summary: { cash: n(j.cash), toCollect: n(j.toCollect), overdueCount: n(j.overdueCount), overdueAmount: n(j.overdueAmount),
