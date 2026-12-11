@@ -17,7 +17,8 @@
 
 var SHEET_FINDERS = [
   { prop: 'FLOW_SHEET_ID', name: 'Flow', tabs: ['Tasks', 'Habits', 'Study Log'] },
-  { prop: 'FINANCE_SHEET_ID', name: 'Finance', tabs: ['Transactions', 'Accounts'] },
+  // The Business app's sheet also has Transactions and Accounts; its Invoices tab tells them apart.
+  { prop: 'FINANCE_SHEET_ID', name: 'Finance', tabs: ['Transactions', 'Accounts'], notTabs: ['Invoices'] },
   { prop: 'GARAGE_SHEET_ID', name: 'Garage', headers: ['json (do not edit)', 'odometer'] },
   { prop: 'VAULT_SHEET_ID', name: 'Vault', tabs: ['Documents', 'Categories'] },
   { prop: 'NEXTROLE_SHEET_ID', name: 'NextRole', headers: ['json (do not edit)', 'progress / score'] },
@@ -70,6 +71,7 @@ function findAppSheets_(files, open, props) {
   SHEET_FINDERS.forEach(function (finder) {
     var match = looks.filter(function (l) {
       if (taken[l.file.id]) return false;
+      if ((finder.notTabs || []).some(function (t) { return l.tabs.indexOf(t) >= 0; })) return false;
       if (finder.tabs) return finder.tabs.every(function (t) { return l.tabs.indexOf(t) >= 0; });
       return finder.headers.every(function (h) { return l.header.indexOf(h) >= 0; });
     })[0];

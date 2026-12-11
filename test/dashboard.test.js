@@ -556,6 +556,16 @@ test('setup tells Garage and NextRole apart (both have a json column)', () => {
   assert.equal(props.NEST_SHEET_ID, 'n');
 });
 
+test('setup does not take the Business sheet for Finance', () => {
+  const props = {};
+  const gs = load(props);
+  const biz = { Transactions: [['id']], Accounts: [['id']], Invoices: [['id']] };
+  const books = { b: biz, f: fx.finance() };
+  const files = [{ id: 'b', name: 'Business Data', updated: 9 }, { id: 'f', name: 'Finance', updated: 1 }];
+  gs.findAppSheets_(files, id => fakeSpreadsheet(books[id]), { getProperty: k => props[k] || null, setProperty: (k, v) => { props[k] = v; } });
+  assert.equal(props.FINANCE_SHEET_ID, 'f');
+});
+
 test('garage: tolls and parking, shared wallet, personal documents', () => {
   const g = fx.garage();
   const add = (id, o) => g.Sheet1.push([id, JSON.stringify(Object.assign({ id, updated: 1 }, o)), o.kind, o.date || '', '', '', o.cost || '', '', '']);
