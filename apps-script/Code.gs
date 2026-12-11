@@ -22,7 +22,9 @@ var SOURCES = [
   // Life tab. These apps save only when something changes, so a quiet month is normal (staleDays).
   { key: 'career', name: 'NextRole', prop: 'NEXTROLE_SHEET_ID', appProp: 'NEXTROLE_APP_URL', optional: true, staleDays: 45, reader: function (ss, ctx) { return readCareer_(ss, ctx); } },
   { key: 'voyage', name: 'Voyage', prop: 'VOYAGE_SHEET_ID', appProp: 'VOYAGE_APP_URL', optional: true, staleDays: 120, reader: function (ss, ctx) { return readVoyage_(ss, ctx); } },
-  { key: 'nest', name: 'Nest', prop: 'NEST_SHEET_ID', appProp: 'NEST_APP_URL', optional: true, staleDays: 45, reader: function (ss, ctx) { return readNest_(ss, ctx); } }
+  { key: 'nest', name: 'Nest', prop: 'NEST_SHEET_ID', appProp: 'NEST_APP_URL', optional: true, staleDays: 45, reader: function (ss, ctx) { return readNest_(ss, ctx); } },
+  // Business app: not a sheet. Its web app hands back a small summary when given BUSINESS_KEY.
+  { key: 'business', name: 'Business', prop: 'BUSINESS_URL', keyProp: 'BUSINESS_KEY', appProp: 'BUSINESS_APP_URL', optional: true, staleDays: 7, fetch: true }
 ];
 
 // Home-screen / tab icon, served from the public repo (docs/icons). Apps Script needs a URL ending in .png.
@@ -167,8 +169,13 @@ function warmUp() {
   if (hour >= 6) refreshCache_();
 }
 
-function buildDashboard_(now, openById) {
+function buildDashboard_(now, openById, fetchUrl) {
   openById = openById || function (id) { return SpreadsheetApp.openById(id); };
+  fetchUrl = fetchUrl || function (url) {
+    var r = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true });
+    if (r.getResponseCode() !== 200) throw new Error('HTTP ' + r.getResponseCode());
+    return r.getContentText();
+  };
   var props = PropertiesService.getScriptProperties();
   var ctx = { now: now.getTime(), today: fmtDate_(now) };
   var out = { version: DASH_VERSION, generatedAt: ctx.now, today: ctx.today, sources: {}, issues: [] };
@@ -176,20 +183,19 @@ function buildDashboard_(now, openById) {
   SOURCES.forEach(function (src) {
     var t0 = Date.now();
     var id = props.getProperty(src.prop);
-    var s = { name: src.name, ok: false, url: id ? 'https://docs.google.com/spreadsheets/d/' + id + '/edit' : null,
+    var s = { name: src.name, ok: false, url: id && !src.fetch ? 'https://docs.google.com/spreadsheets/d/' + id + '/edit' : null,
       appUrl: safeAppUrl_(props.getProperty(src.appProp)), appProp: src.appProp };
     if (src.staleDays) s.staleDays = src.staleDays;
     if (!id && src.optional) { s.off = true; s.ms = 0; out.sources[src.key] = s; return; }
     try {
       if (!id) throw new Error('Script Property ' + src.prop + ' is not set');
-      var ss = openById(id);
-      var res = src.reader(ss, ctx);
+      var res = src.fetch ? readBusiness_(id, props.getProperty(src.keyProp), fetchUrl) : src.reader(openById(id), ctx);
       s.ok = true;
       s.summary = res.summary;
       out.issues = out.issues.concat(res.issues);
     } catch (e) {
       s.error = String(e && e.message || e);
-      out.issues.push({ source: src.key, level: 'error', area: 'connection', message: 'Could not read the ' + src.name + ' sheet', detail: s.error });
+      out.issues.push({ source: src.key, level: 'error', area: 'connection', message: src.fetch ? 'Could not reach the ' + src.name + ' app' : 'Could not read the ' + src.name + ' sheet', detail: s.error });
     }
     s.ms = Date.now() - t0;
     out.sources[src.key] = s;
@@ -277,8 +283,13 @@ function alerts_(sources, sync, ctx) {
   };
   sync.forEach(function (r) {
     if (r.status === 'broken') add('bad', r.key, r.name + ' sync is failing', r.failures ? r.failures + ' failures this week' : 'Its last save is older than its last failure', null, 'health');
-    if (r.status === 'error') add('bad', r.key, 'Cannot read the ' + r.name + ' sheet', 'Check its Sheet ID in Script Properties', null, 'health');
+    if (r.status === 'error') add('bad', r.key, r.key === 'business' ? 'Cannot reach the Business app' : 'Cannot read the ' + r.name + ' sheet', r.key === 'business' ? 'Check BUSINESS_URL and BUSINESS_KEY in Script Properties' : 'Check its Sheet ID in Script Properties', null, 'health');
   });
+  var bz = sources.business && sources.business.ok ? sources.business.summary : null;
+  if (bz) {
+    if (bz.overdueCount) add('bad', 'business', bz.overdueCount + ' overdue invoice' + (bz.overdueCount === 1 ? '' : 's'), 'RM ' + bz.overdueAmount.toFixed(2) + ' late', null, 'business');
+    if (bz.pendingApprovals) add('warn', 'business', bz.pendingApprovals + ' waiting for your OK', 'Approve or reject in the Business app', null, 'business');
+  }
   var f = sources.flow && sources.flow.ok ? sources.flow.summary : null;
   if (f) {
     f.tasks.overdue.slice(0, 5).forEach(function (t) { add('bad', 'flow', 'Overdue: ' + t.task, '', t.date, 'flow'); });
@@ -406,6 +417,23 @@ function upcoming_(sources, ctx) {
 function safeAppUrl_(v) {
   v = String(v || '').trim();
   return /^https:\/\/[^\s"'<>]+$/i.test(v) ? v : null;
+}
+
+/**
+ * Business summary from the Business web app (GET ?action=summary&key=...).
+ * Only an Apps Script /exec URL is called, so the key never goes anywhere else.
+ */
+function readBusiness_(url, key, fetchUrl) {
+  url = String(url || '').trim();
+  if (!/^https:\/\/script\.google\.com\/(a\/[^\/]+\/)?macros\/s\/[\w-]+\/exec$/.test(url)) throw new Error('BUSINESS_URL must be the Business web app /exec link');
+  if (!key) throw new Error('Script Property BUSINESS_KEY is not set');
+  var j;
+  try { j = JSON.parse(fetchUrl(url + '?action=summary&key=' + encodeURIComponent(key))); } catch (e) { throw new Error('Bad reply from the Business app: ' + (e && e.message || e)); }
+  if (j.error) throw new Error(j.error === 'Wrong key' ? 'Wrong BUSINESS_KEY (must match SUMMARY_KEY in the Business app)' : j.error);
+  var n = function (v) { return Number(v) || 0; };
+  return { issues: [], summary: { cash: n(j.cash), toCollect: n(j.toCollect), overdueCount: n(j.overdueCount), overdueAmount: n(j.overdueAmount),
+    pendingApprovals: n(j.pendingApprovals), salesGoalPct: j.salesGoalPct === null || j.salesGoalPct === undefined ? null : n(j.salesGoalPct),
+    lastChange: Date.parse(j.lastSync) || null } };
 }
 
 /** Checks that need two apps at once. */

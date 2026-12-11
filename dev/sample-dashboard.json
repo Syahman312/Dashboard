@@ -440,7 +440,7 @@
         },
         "lastChange": 1794697200000
       },
-      "ms": 8
+      "ms": 7
     },
     "finance": {
       "name": "Finance",
@@ -2238,7 +2238,7 @@
           "url": "https://docs.google.com/spreadsheets/d/d/edit#gid=1000"
         }
       },
-      "ms": 15
+      "ms": 12
     },
     "garage": {
       "name": "Garage",
@@ -2730,7 +2730,7 @@
         },
         "lastChange": 1794657600000
       },
-      "ms": 4
+      "ms": 2
     },
     "vault": {
       "name": "Vault",
@@ -3170,6 +3170,24 @@
         "lastChange": 1794484800000
       },
       "ms": 1
+    },
+    "business": {
+      "name": "Business",
+      "ok": true,
+      "url": null,
+      "appUrl": "https://example.com/business",
+      "appProp": "BUSINESS_APP_URL",
+      "staleDays": 7,
+      "summary": {
+        "cash": 12840.5,
+        "toCollect": 6200,
+        "overdueCount": 2,
+        "overdueAmount": 1850,
+        "pendingApprovals": 3,
+        "salesGoalPct": 64,
+        "lastChange": 1794729000000
+      },
+      "ms": 0
     }
   },
   "issues": [
@@ -4099,6 +4117,14 @@
       "lastFailure": null,
       "failures": 0,
       "status": "ok"
+    },
+    {
+      "key": "business",
+      "name": "Business",
+      "lastChange": 1794729000000,
+      "lastFailure": null,
+      "failures": 0,
+      "status": "ok"
     }
   ],
   "alerts": [
@@ -4137,6 +4163,15 @@
       "date": "2026-11-12",
       "days": -3,
       "view": "vault"
+    },
+    {
+      "level": "bad",
+      "src": "business",
+      "title": "2 overdue invoices",
+      "detail": "RM 1850.00 late",
+      "date": null,
+      "days": null,
+      "view": "business"
     },
     {
       "level": "warn",
@@ -4218,6 +4253,15 @@
       "date": "2027-01-10",
       "days": 56,
       "view": "life"
+    },
+    {
+      "level": "warn",
+      "src": "business",
+      "title": "3 waiting for your OK",
+      "detail": "Approve or reject in the Business app",
+      "date": null,
+      "days": null,
+      "view": "business"
     },
     {
       "level": "warn",

@@ -621,7 +621,7 @@ html[data-look="a"] .card { backdrop-filter: blur(18px); -webkit-backdrop-filter
 /* Lead card: the first card of each tab wears the look's hero colour. Tokens are re-pointed so everything inside follows. */
 html[data-look] :is(#v-home .tiles > .tile:first-child, #v-overview > .strip > .card:first-child, #v-flow > .tiles:nth-child(2) > .tile:first-child,
   #v-money .card:has(> .eyebrow + .hero), #v-budget > .grid:nth-child(2) > .card:first-child, #v-garage > .card:nth-child(2),
-  #v-vault > .tiles:nth-child(2) > .tile:first-child, #v-life > .grid:nth-child(2) > .card:first-child) {
+  #v-vault > .tiles:nth-child(2) > .tile:first-child, #v-life > .grid:nth-child(2) > .card:first-child, #v-business > .tiles:nth-child(2) > .tile:first-child) {
   background: var(--hero-bg); box-shadow: var(--hero-shadow, var(--shadow));
   --text: var(--hero-ink); --muted: color-mix(in srgb, var(--hero-ink) 74%, transparent); --faint: color-mix(in srgb, var(--hero-ink) 60%, transparent);
   --card: color-mix(in srgb, var(--hero-ink) 8%, transparent); --card-2: color-mix(in srgb, var(--hero-ink) 10%, transparent);
@@ -635,7 +635,7 @@ html[data-look] :is(#v-home .tiles > .tile:first-child) .v { color: inherit; }
 :root[data-look="c"] { --lead-good: #7ee2a8; --lead-bad: #ff8a80; }
 html[data-look] :is(#v-home .tiles > .tile:first-child, #v-overview > .strip > .card:first-child, #v-flow > .tiles:nth-child(2) > .tile:first-child,
   #v-money .card:has(> .eyebrow + .hero), #v-budget > .grid:nth-child(2) > .card:first-child, #v-garage > .card:nth-child(2),
-  #v-vault > .tiles:nth-child(2) > .tile:first-child, #v-life > .grid:nth-child(2) > .card:first-child) { --good: var(--lead-good); --bad: var(--lead-bad); --warn: var(--hero-ink); }
+  #v-vault > .tiles:nth-child(2) > .tile:first-child, #v-life > .grid:nth-child(2) > .card:first-child, #v-business > .tiles:nth-child(2) > .tile:first-child) { --good: var(--lead-good); --bad: var(--lead-bad); --warn: var(--hero-ink); }
 
 /* Wide screens: menu on the left */
 @media (min-width: 1100px) {
@@ -702,6 +702,7 @@ html[data-look] :is(#v-home .tiles > .tile:first-child, #v-overview > .strip > .
   <section class="view" data-view="garage"><div class="wrap" id="v-garage"></div><footer class="foot wrap"></footer></section>
   <section class="view" data-view="vault"><div class="wrap" id="v-vault"></div><footer class="foot wrap"></footer></section>
   <section class="view" data-view="life"><div class="wrap" id="v-life"></div><footer class="foot wrap"></footer></section>
+  <section class="view" data-view="business"><div class="wrap" id="v-business"></div><footer class="foot wrap"></footer></section>
   <section class="view" data-view="health"><div class="wrap" id="v-health"></div><footer class="foot wrap"></footer></section>
 </main>
 
@@ -796,6 +797,7 @@ html[data-look] :is(#v-home .tiles > .tile:first-child, #v-overview > .strip > .
     garage: '<path d="M5 17h14"/><path d="M3 17v-4l2-5a2 2 0 0 1 2-1.3h10A2 2 0 0 1 19 8l2 5v4"/><circle cx="7.5" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/><path d="M4 12h16"/>',
     health: '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
     life: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
+    business: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/><path d="M3 13h18"/>',
     budget: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/>',
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
     moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
@@ -808,10 +810,10 @@ html[data-look] :is(#v-home .tiles > .tile:first-child, #v-overview > .strip > .
 
   var VIEWS = [
     { key: 'home', label: 'Home' }, { key: 'overview', label: 'Overview' }, { key: 'flow', label: 'Flow' }, { key: 'money', label: 'Money' },
-    { key: 'budget', label: 'Budget' }, { key: 'garage', label: 'Garage' }, { key: 'vault', label: 'Vault' }, { key: 'life', label: 'Life' }, { key: 'health', label: 'Health' }
+    { key: 'budget', label: 'Budget' }, { key: 'garage', label: 'Garage' }, { key: 'vault', label: 'Vault' }, { key: 'life', label: 'Life' }, { key: 'business', label: 'Business' }, { key: 'health', label: 'Health' }
   ];
-  var SRC_LABEL = { flow: 'Flow', finance: 'Money', garage: 'Garage', vault: 'Vault', career: 'NextRole', voyage: 'Voyage', nest: 'Nest', cross: 'Across apps' };
-  var SRC_VIEW = { flow: 'flow', finance: 'money', garage: 'garage', vault: 'vault', career: 'life', voyage: 'life', nest: 'life', cross: 'health' };
+  var SRC_LABEL = { flow: 'Flow', finance: 'Money', garage: 'Garage', vault: 'Vault', career: 'NextRole', voyage: 'Voyage', nest: 'Nest', business: 'Business', cross: 'Across apps' };
+  var SRC_VIEW = { flow: 'flow', finance: 'money', garage: 'garage', vault: 'vault', career: 'life', voyage: 'life', nest: 'life', business: 'business', cross: 'health' };
 
   /* =========================================================
    * Tooltip (one for the page; all text goes in via textContent)
@@ -1682,7 +1684,7 @@ html[data-look] :is(#v-home .tiles > .tile:first-child, #v-overview > .strip > .
    * time, so the page shows sooner. A tab still waiting is drawn at once if you
    * swipe or tap to it first.
    */
-  var VIEW_FN = { home: viewHome, overview: viewOverview, flow: viewFlow, money: viewMoney, budget: viewBudget, garage: viewGarage, vault: viewVault, life: viewLife, health: viewHealth };
+  var VIEW_FN = { home: viewHome, overview: viewOverview, flow: viewFlow, money: viewMoney, budget: viewBudget, garage: viewGarage, vault: viewVault, life: viewLife, business: viewBusiness, health: viewHealth };
   var pending = {}, idleJob = null;
   var idle = window.requestIdleCallback ? function (fn) { return requestIdleCallback(fn, { timeout: 400 }); } : function (fn) { return setTimeout(fn, 16); };
   var cancelIdle = window.cancelIdleCallback || clearTimeout;
@@ -1753,7 +1755,8 @@ html[data-look] :is(#v-home .tiles > .tile:first-child, #v-overview > .strip > .
     { key: 'vault', icon: '🗂️', prop: 'VAULT_SHEET_ID', what: 'Important documents and when each one expires.' },
     { key: 'career', icon: '🎯', prop: 'NEXTROLE_SHEET_ID', what: 'Career goals, job applications, ACCA papers and CPD.' },
     { key: 'voyage', icon: '✈️', prop: 'VOYAGE_SHEET_ID', what: 'Trips: countdown, budget, to-dos and packing.' },
-    { key: 'nest', icon: '🏠', prop: 'NEST_SHEET_ID', what: 'Home setup: rent, house budget, must-haves and upkeep.' }
+    { key: 'nest', icon: '🏠', prop: 'NEST_SHEET_ID', what: 'Home setup: rent, house budget, must-haves and upkeep.' },
+    { key: 'business', icon: '💼', prop: 'BUSINESS_URL', what: 'Business cash, invoices to collect, overdue, approvals and sales goal.' }
   ];
   var STATUS = {
     ok: { label: 'Connected', cls: 'ok', mark: '✓' },
@@ -1777,6 +1780,7 @@ html[data-look] :is(#v-home .tiles > .tile:first-child, #v-overview > .strip > .
       if (k === 'vault') return plural(s.total, 'document') + (s.expired.length ? ' · ' + s.expired.length + ' expired' : '') + (s.expiring30.length ? ' · ' + s.expiring30.length + ' expiring soon' : '');
       if (k === 'career') return plural(s.jobs.active, 'active application') + ' · ' + s.acca.count + ' of ' + s.acca.total + ' papers passed';
       if (k === 'voyage') return s.next ? s.next.name + ' ' + (s.next.now ? '· on the trip now' : inDays(s.next.daysToGo)) : 'No trips planned';
+      if (k === 'business') return rm(s.cash, 0) + ' cash · ' + rm(s.toCollect, 0) + ' to collect' + (s.overdueCount ? ' · ' + s.overdueCount + ' overdue' : '');
       if (k === 'nest') return s.rent ? 'Rent ' + rm(s.rent.amount, 0) + (s.rent.paid ? ' · paid' : s.rent.due ? ' · due ' + shortDate(s.rent.due) : '') : s.moveIn ? 'Move-in ' + shortDate(s.moveIn) : '';
     } catch (e) { /* a missing field just hides the line */ }
     return '';
@@ -1966,7 +1970,7 @@ html[data-look] :is(#v-home .tiles > .tile:first-child, #v-overview > .strip > .
     // ---- Open apps
     html += '<div class="card" style="margin-top:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">' +
       '<div><h2 style="font-size:15px;margin:0">Open your apps</h2><div class="faint" style="font-size:12.5px">Jump straight into an app to add or fix something</div></div>' +
-      '<div class="chip-row">' + ['flow', 'finance', 'garage', 'vault', 'career', 'voyage', 'nest'].filter(function (k) { return d.sources[k] && !d.sources[k].off; }).map(function (k) { return appButton(d.sources[k]); }).join('') + '</div></div>';
+      '<div class="chip-row">' + ['flow', 'finance', 'garage', 'vault', 'career', 'voyage', 'nest', 'business'].filter(function (k) { return d.sources[k] && !d.sources[k].off; }).map(function (k) { return appButton(d.sources[k]); }).join('') + '</div></div>';
 
     host.innerHTML = html;
     bindGo(host);
@@ -1977,6 +1981,26 @@ html[data-look] :is(#v-home .tiles > .tile:first-child, #v-overview > .strip > .
   /* =========================================================
    * Vault
    * ======================================================= */
+  function viewBusiness(host, d) {
+    var src = d.sources.business;
+    if (!src || src.off) {
+      host.innerHTML = viewHeader('Business', null) + '<div class="card"><div class="note">Business is not connected yet. In Apps Script → Project Settings → Script Properties add:<br>' +
+        '<b>BUSINESS_URL</b> = the Business web app /exec link<br><b>BUSINESS_KEY</b> = the same value as <b>SUMMARY_KEY</b> in the Business app<br><b>BUSINESS_APP_URL</b> = the Business app page (optional)<br>Then press Refresh.</div></div>';
+      return;
+    }
+    if (!src.ok) { host.innerHTML = viewHeader('Business', src) + '<div class="card"><div class="note bad"><b>Could not reach the Business app.</b><br>' + esc(src.error) + '</div></div>'; return; }
+    var s = src.summary, g = s.salesGoalPct;
+    var html = viewHeader('Business', src);
+    html += '<div class="tiles" style="margin-bottom:14px">' + tile(rm(s.cash, 0), 'Cash', 'Bank and cash accounts') +
+      tile(rm(s.toCollect, 0), 'To collect', 'Open invoices') +
+      tile(s.overdueCount, 'Overdue invoices', s.overdueCount ? rm(s.overdueAmount, 0) + ' late' : 'None late', s.overdueCount ? 'bad' : 'good') +
+      tile(s.pendingApprovals, 'Waiting for your OK', s.pendingApprovals ? 'Approve in the Business app' : 'All approved', s.pendingApprovals ? 'warnc' : '') + '</div>';
+    html += '<div class="card">' + cardHead('Sales goal', 'This month') + (g === null
+      ? '<div class="note">No sales goal set for this month. Add one in the Business app → Targets.</div>'
+      : '<div class="gauge-wrap">' + gauge(g, 100, { size: 210, color: g >= 100 ? 'var(--good)' : 'var(--s1)', label: g + '%', sub: g >= 100 ? 'goal reached' : (100 - g) + '% to go', maxLabel: '100%', aria: 'Sales goal reached' }) + '</div>') + '</div>';
+    host.innerHTML = html;
+  }
+
   function viewVault(host, d) {
     var src = d.sources.vault;
     if (!src || src.off) {
@@ -3151,7 +3175,7 @@ html[data-look] :is(#v-home .tiles > .tile:first-child, #v-overview > .strip > .
     var keep = function (i) { return S.filter === 'all' || (S.filter === 'problems' ? i.level !== 'info' : i.level === S.filter); };
     var visible = visibleIssues(d), hiddenCount = d.issues.length - visible.length, c = counts(d);
     var bySrc = { flow: [], finance: [], garage: [] };
-    ['vault', 'career', 'voyage', 'nest'].forEach(function (k) { if (d.sources[k] && !d.sources[k].off) bySrc[k] = []; });
+    ['vault', 'career', 'voyage', 'nest', 'business'].forEach(function (k) { if (d.sources[k] && !d.sources[k].off) bySrc[k] = []; });
     visible.filter(keep).forEach(function (i) { (bySrc[i.source] = bySrc[i.source] || []).push(i); });
     var WHERE = { app: function (i) { return 'Fix in ' + (SRC_LABEL[i.source] === 'Money' ? 'Finance' : SRC_LABEL[i.source] || 'the app'); }, sheet: function () { return 'Fix in the sheet'; }, none: function () { return 'Nothing to edit'; } };
     var html = '<div class="health-head"><div><h2 style="margin:0;font-size:22px;letter-spacing:-.02em">Health check</h2>' +
@@ -3296,6 +3320,7 @@ html[data-look] :is(#v-home .tiles > .tile:first-child, #v-overview > .strip > .
     if (e.ctrlKey || e.metaKey || e.altKey || /input|textarea|select/i.test((e.target.tagName || ''))) return;
     if (MODE === 'setup' || MODE === 'setup-gas') return;
     var n = parseInt(e.key, 10);
+    if (n === 0) n = 10; // 0 = 10th tab
     if (n >= 1 && n <= VIEWS.length) { go(VIEWS[n - 1].key); e.preventDefault(); }
     else if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !(e.target.closest && e.target.closest('.chart'))) {
       var to = viewIndex(S.view) + (e.key === 'ArrowRight' ? 1 : -1);

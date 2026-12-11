@@ -626,3 +626,32 @@ test('money: investments value, history, put in vs earned, loan', () => {
   assert.equal(y26.revalue, 50);
   assert.ok(s.recent.length > 40, 'last 60 days of transactions are sent for filtering');
 });
+
+test('business: reads the summary from the Business web app', () => {
+  const URL = 'https://script.google.com/macros/s/abc_123/exec';
+  const run = (props, reply) => {
+    const seen = [];
+    const d = load(Object.assign({}, PROPS, props)).buildDashboard_(fx.NOW, id => fakeSpreadsheet(BOOKS[id]), u => { seen.push(u); return reply; });
+    return { d, s: d.sources.business, seen };
+  };
+  assert.equal(run({}, '').s.off, true); // not set up: optional, quiet
+
+  const ok = run({ BUSINESS_URL: URL, BUSINESS_KEY: 'k&1' }, JSON.stringify({ cash: 100, toCollect: 50, overdueCount: 2, overdueAmount: 30, pendingApprovals: 1, salesGoalPct: null, lastSync: '2026-11-15T00:00:00.000Z' }));
+  assert.equal(ok.s.ok, true);
+  assert.equal(ok.s.url, null); // no sheet link for a web app source
+  assert.equal(ok.seen[0], URL + '?action=summary&key=k%261');
+  assert.equal(ok.s.summary.cash, 100);
+  assert.equal(ok.s.summary.salesGoalPct, null);
+  assert.equal(ok.s.summary.lastChange, Date.parse('2026-11-15T00:00:00.000Z'));
+  assert.ok(ok.d.alerts.some(a => a.src === 'business' && /2 overdue invoices/.test(a.title)));
+  assert.ok(ok.d.alerts.some(a => a.src === 'business' && /1 waiting for your OK/.test(a.title)));
+
+  const bad = run({ BUSINESS_URL: URL, BUSINESS_KEY: 'x' }, JSON.stringify({ error: 'Wrong key' }));
+  assert.equal(bad.s.ok, false);
+  assert.match(bad.s.error, /Wrong BUSINESS_KEY/);
+  assert.ok(has(bad.d.issues, 'business', /Could not reach the Business app/));
+
+  const evil = run({ BUSINESS_URL: 'https://evil.example/exec', BUSINESS_KEY: 'k' }, '{}');
+  assert.equal(evil.s.ok, false);
+  assert.equal(evil.seen.length, 0); // key never sent to another host
+});

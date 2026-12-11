@@ -30,10 +30,11 @@ books.n._meta.find(r => r[0] === 'settings')[1] = JSON.stringify({ moveIn: fx.TO
 books.n.exps = [['id', 'date', 'amount', 'cat', 'u'], ['e1', '2026-11-03', 420, 'Groceries', 1], ['e2', '2026-11-09', 96, 'Utilities', 1]];
 books.n.pays = [['id', 'month', 'amount', 'date', 'paid', 'u'], ['p1', '2026-10', 1500, '2026-10-17', '', 1]];
 const gs = load({ GARAGE_SHEET_ID: 'g', FINANCE_SHEET_ID: 'f', FLOW_SHEET_ID: 'w', VAULT_SHEET_ID: 'v', DASHBOARD_SHEET_ID: 'd', NEXTROLE_SHEET_ID: 'c', VOYAGE_SHEET_ID: 'y', NEST_SHEET_ID: 'n',
-  NEST_APP_URL: 'https://example.com/nest',
+  NEST_APP_URL: 'https://example.com/nest', BUSINESS_URL: 'https://script.google.com/macros/s/sample/exec', BUSINESS_KEY: 'k', BUSINESS_APP_URL: 'https://example.com/business',
   FLOW_APP_URL: 'https://example.com/flow', GARAGE_APP_URL: 'https://example.com/garage' }); // Finance left unset to show the 'Link app' button
-const d = gs.buildDashboard_(fx.NOW, id => fakeSpreadsheet(books[id]));
-Object.keys(d.sources).forEach(k => { d.sources[k].url = 'https://docs.google.com/spreadsheets/d/sample-' + k + '/edit'; });
+const biz = () => JSON.stringify({ cash: 12840.5, toCollect: 6200, overdueCount: 2, overdueAmount: 1850, pendingApprovals: 3, salesGoalPct: 64, lastSync: '2026-11-15T07:50:00.000Z' });
+const d = gs.buildDashboard_(fx.NOW, id => fakeSpreadsheet(books[id]), biz);
+Object.keys(d.sources).forEach(k => { if (k !== 'business') d.sources[k].url = 'https://docs.google.com/spreadsheets/d/sample-' + k + '/edit'; });
 const out = path.join(__dirname, 'sample-dashboard.json');
 fs.writeFileSync(out, JSON.stringify(d, null, 2));
 console.log('Wrote', out, '-', d.counts);
