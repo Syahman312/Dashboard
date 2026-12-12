@@ -1995,6 +1995,19 @@ html[data-look] :is(#v-home .tiles > .tile:first-child, #v-overview > .strip > .
       tile(rm(s.toCollect, 0), 'To collect', 'Open invoices') +
       tile(s.overdueCount, 'Overdue invoices', s.overdueCount ? rm(s.overdueAmount, 0) + ' late' : 'None late', s.overdueCount ? 'bad' : 'good') +
       tile(s.pendingApprovals, 'Waiting for your OK', s.pendingApprovals ? 'Approve in the Business app' : 'All approved', s.pendingApprovals ? 'warnc' : '') + '</div>';
+    var rowsOf = function (list) { return list.map(function (x) { return '<div style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)"><span>' + x[0] + '</span><b class="num ' + (x[2] || '') + '">' + x[1] + '</b></div>'; }).join(''); };
+    var cards = [];
+    if (s.month) cards.push('<div class="card">' + cardHead('This month', 'Sales less spending and bills (rough, before depreciation)') + rowsOf([['Sales', rm(s.month.sales, 0)], ['Spending and bills', rm(s.month.costs, 0)], ['Left over', rm(s.month.net, 0), s.month.net < 0 ? 'bad' : 'good']]) + '</div>');
+    if (s.forecast) cards.push('<div class="card">' + cardHead('Cash forecast', 'Cash plus invoices due, less bills and repeat entries') + rowsOf([['In 30 days', rm(s.forecast.d30, 0), s.forecast.d30 < 0 ? 'bad' : ''], ['In 60 days', rm(s.forecast.d60, 0), s.forecast.d60 < 0 ? 'bad' : ''], ['In 90 days', rm(s.forecast.d90, 0), s.forecast.d90 < 0 ? 'bad' : '']]) + '</div>');
+    var side = [];
+    if (s.billsOwed !== null) side.push(['Bills to pay', rm(s.billsOwed, 0)], ['Due in 7 days', s.billsDueCount ? s.billsDueCount + ' · ' + rm(s.billsDueAmount, 0) : 'None', s.billsDueCount ? 'warnc' : '']);
+    if (s.tax) side.push(['Tax reserve', rm(s.tax.reserve, 0) + (s.tax.rate !== null ? ' · rate ' + s.tax.rate + '%' : '')]);
+    if (s.close) side.push(['Last month locked', s.close.lastLocked ? monLabel(s.close.lastLocked, true) : 'None yet', s.close.lastLocked && s.close.lastLocked >= s.close.prevMonth ? 'good' : 'warnc']);
+    if (side.length) cards.push('<div class="card">' + cardHead('Bills, tax and close') + rowsOf(side) + '</div>');
+    if (s.owner) cards.push('<div class="card">' + cardHead('You and the business', s.owner.share ? 'Your share: ' + s.owner.share + '%' : 'Set your share in the Members tab') + rowsOf([['Your share of business net', s.owner.myShare !== null ? rm(s.owner.myShare, 0) : '—'], ['Taken out this month', rm(s.owner.drawingsMonth, 0)], ['Put in this month', rm(s.owner.capitalMonth, 0)]]) + '<div class="faint" style="font-size:12px;margin-top:6px">Net = cash + to collect − bills to pay.</div></div>');
+    if (s.due && s.due.length) cards.push('<div class="card">' + cardHead('Due in the next 30 days') + rowsOf(s.due.map(function (x) { return [esc(shortDate(x.date)) + ' · ' + (x.type === 'bill' ? 'Pay ' : 'Collect ') + esc(x.text), rm(x.amount, 0), x.type === 'bill' ? '' : 'good']; })) + '</div>');
+    if (cards.length) html += '<div class="grid g3" style="margin-bottom:14px">' + cards.join('') + '</div>';
+    else html += '<div class="note" style="margin-bottom:14px">Update the Business app to see bills, forecast, tax and more here.</div>';
     html += '<div class="card">' + cardHead('Sales goal', 'This month') + (g === null
       ? '<div class="note">No sales goal set for this month. Add one in the Business app → Targets.</div>'
       : '<div class="gauge-wrap">' + gauge(g, 100, { size: 210, color: g >= 100 ? 'var(--good)' : 'var(--s1)', label: g + '%', sub: g >= 100 ? 'goal reached' : (100 - g) + '% to go', maxLabel: '100%', aria: 'Sales goal reached' }) + '</div>') + '</div>';
@@ -2131,6 +2144,16 @@ html[data-look] :is(#v-home .tiles > .tile:first-child, #v-overview > .strip > .
     }));
     if (s.jobs.total) h += '<h3 class="sec">Applications</h3><div id="job-funnel"></div>';
     h += '<h3 class="sec">Job search</h3>' + (steps.length ? '<ul class="list">' + steps.join('') + '</ul>' : '<div class="empty">' + (s.jobs.total ? 'No next steps in the next 30 days' : 'No applications yet') + '</div>');
+    var p = s.per;
+    if (p) h += '<h3 class="sec">ACCA work experience (PER)</h3>' +
+      '<div style="display:flex;justify-content:space-between;font-size:13.5px"><span>Months signed off</span><span class="num">' + p.signed + ' / 36' + (p.months > p.signed ? ' <span class="faint">(' + (p.months - p.signed) + ' waiting)</span>' : '') + '</span></div>' + bar(p.signed / 36 * 100) +
+      '<div style="display:flex;justify-content:space-between;font-size:13.5px;margin-top:6px"><span>Objectives signed off</span><span class="num">' + p.po + ' / 9 <span class="faint">(' + p.essential + '/5 essential · ' + p.technical + '/4 technical)</span></span></div>' + bar(p.po / 9 * 100) +
+      '<div class="faint" style="font-size:12px;margin-top:4px">' + (p.done ? '✅ PER complete' : 'Ethics module (EPSM): ' + (p.epsm ? 'done' : 'not done yet')) + '</div>';
+    if (s.results && s.results.length) h += '<h3 class="sec">Latest exam results</h3><ul class="list">' + s.results.map(function (x) {
+      return '<li><span class="t"><span class="when">' + shortDate(x.date) + '</span><b>' + esc(x.code) + '</b></span><span class="r num ' + (x.res === 'Passed' ? 'good' : 'bad') + '">' + x.res + (x.score ? ' · ' + x.score : '') + '</span></li>';
+    }).join('') + '</ul>';
+    if (s.classes) h += '<div class="faint" style="font-size:12.5px;margin-top:8px">Classes: ' + s.classes.month + ' attended this month' + (s.classes.missedMonth ? ', ' + s.classes.missedMonth + ' missed' : '') +
+      (s.classes.rate !== null ? ' · ' + s.classes.rate + '% attendance overall' : '') + ' · ' + s.classes.hoursYear + ' h this year</div>';
     var b = s.acca.booked[0];
     if (b) h += '<div class="note" style="margin-top:10px">📝 <b>' + esc(b.code) + '</b> exam booked for ' + shortDate(b.date) + ' (' + inDays(b.daysLeft) + ')</div>';
     h += '<h3 class="sec">Goals</h3>' + (s.goals.open.length ? s.goals.open.slice(0, 5).map(function (g) {
@@ -2160,6 +2183,10 @@ html[data-look] :is(#v-home .tiles > .tile:first-child, #v-overview > .strip > .
     if (t.todoNext.length) h += '<h3 class="sec">Trip to-dos</h3><ul class="list">' + t.todoNext.map(function (x) {
       var late = x.due && x.due < S.data.today;
       return '<li><span class="t"><span class="when' + (late ? ' soon' : '') + '">' + (x.due ? shortDate(x.due) : '') + '</span>' + esc(x.task) + '</span>' + (late ? '<span class="r tag late">late</span>' : '') + '</li>';
+    }).join('') + '</ul>';
+    var owes = [t].concat(s.past.slice(0, 3)).filter(function (x) { return x.settle && x.settle.length; });
+    if (owes.length) h += '<h3 class="sec">Split bill · who owes whom</h3><ul class="list">' + owes.map(function (x) {
+      return x.settle.map(function (o) { return '<li><span class="t"><b>' + esc(o.from) + '</b> → ' + esc(o.to) + ' <span class="faint">· ' + esc(x.name) + '</span></span><span class="r num">' + money(o.amt, x.ccy) + '</span></li>'; }).join('');
     }).join('') + '</ul>';
     var more = s.trips.slice(1);
     if (more.length) h += '<h3 class="sec">Also planned</h3><ul class="list">' + more.map(function (x) {
@@ -2193,6 +2220,8 @@ html[data-look] :is(#v-home .tiles > .tile:first-child, #v-overview > .strip > .
     if (s.must.next.length) h += '<h3 class="sec">Must-haves still to get</h3><ul class="list">' + s.must.next.map(function (i) {
       return '<li><span class="t">' + esc(i.name) + (i.room ? ' <span class="faint">· ' + esc(i.room) + '</span>' : '') + '<span class="tag' + (i.status === 'ordered' ? ' t3' : '') + '">' + (STATUS[i.status] || esc(i.status)) + '</span></span><span class="r num faint">' + rm(i.cost, 0) + '</span></li>';
     }).join('') + '</ul>';
+    if (s.split) h += '<h3 class="sec">Who paid what</h3><div style="font-size:13px">' + s.split.paid.map(function (p) { return esc(p.name) + ' <b class="num">' + rm(p.amount, 0) + '</b>'; }).join(' · ') + '</div>' +
+      '<div class="note" style="margin-top:6px">⚖️ ' + (s.split.owe ? 'Split equally, <b>' + esc(s.split.owe.from) + '</b> owes <b>' + esc(s.split.owe.to) + '</b> <b class="num">' + rm(s.split.owe.amt, 0) + '</b>' : 'All square') + '</div>';
     var tasks = s.tasks.overdue.concat(s.tasks.soon);
     h += '<h3 class="sec">Home upkeep</h3>' + (tasks.length ? '<ul class="list">' + tasks.map(function (t) {
       return '<li><span class="t"><span class="when' + (t.daysLeft < 0 ? ' soon' : '') + '">' + shortDate(t.due) + '</span>' + esc(t.name) + (t.room ? ' <span class="faint">· ' + esc(t.room) + '</span>' : '') + '</span>' +
@@ -2517,6 +2546,15 @@ html[data-look] :is(#v-home .tiles > .tile:first-child, #v-overview > .strip > .
   /* =========================================================
    * Money
    * ======================================================= */
+  // Personal net worth plus your share of the business, and what you took out vs earned
+  function bizMoneyLine(d, netWorth, m) {
+    var b = d.sources.business, o = b && b.ok && b.summary && b.summary.owner;
+    if (!o || o.myShare === null || o.myShare === undefined) return '';
+    var line = 'With your business share (' + o.share + '%): <b class="num">' + rm(netWorth + o.myShare, 0) + '</b>';
+    if (o.drawingsMonth) line += '<br>Taken from the business this month: ' + rm(o.drawingsMonth, 0) + (m && m.income ? ' · ' + Math.round(o.drawingsMonth / m.income * 100) + '% of your income' : '');
+    return '<div class="muted" style="margin:4px 0 8px">' + line + '</div>';
+  }
+
   function viewMoney(host, d) {
     var src = d.sources.finance;
     if (!src || !src.ok) { host.innerHTML = failedCard('Finance', src); return; }
@@ -2599,6 +2637,7 @@ html[data-look] :is(#v-home .tiles > .tile:first-child, #v-overview > .strip > .
     html += '<div class="grid g3" style="margin-top:14px">';
     html += '<div class="card">' + cardHead('Net worth', 'What you have minus what you owe') +
       '<div class="hero num" style="font-size:32px" data-count="' + s.netWorth + '" data-fmt="rm0">' + rm(s.netWorth, 0) + '</div>' +
+      bizMoneyLine(d, s.netWorth, m) +
       '<h3 class="sec">Assets · ' + rm(assets, 0) + '</h3>' +
       '<div class="seg" style="width:' + (assets / scaleMax * 100).toFixed(1) + '%"><i style="flex-grow:' + gr.liquid + ';background:var(--s1)" title="Cash &amp; bank ' + rm(gr.liquid, 0) + '"></i><i style="flex-grow:' + gr.savings + ';background:var(--s2)" title="Savings &amp; investments ' + rm(gr.savings, 0) + '"></i></div>' +
       '<div class="legend" style="margin:8px 0 0"><button type="button" disabled><span class="key" style="background:var(--s1)"></span>Cash &amp; bank · ' + rm(gr.liquid, 0) + '</button><button type="button" disabled><span class="key" style="background:var(--s2)"></span>Savings &amp; investments · ' + rm(gr.savings, 0) + '</button></div>' +
@@ -3183,6 +3222,9 @@ html[data-look] :is(#v-home .tiles > .tile:first-child, #v-overview > .strip > .
       '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><div class="seg-ctl" role="group" aria-label="Filter issues">' + filters.map(function (f) {
         return '<button type="button" data-f="' + f[0] + '" aria-pressed="' + (S.filter === f[0]) + '">' + f[1] + '</button>';
       }).join('') + '</div><button type="button" class="icon-btn" id="recheck">' + svgIcon('refresh') + 'Recheck</button></div></div>';
+    if (d.backups && d.backups.length) html += '<div class="faint" style="font-size:13px;margin:-4px 0 12px">Backups: ' + d.backups.map(function (b) {
+      return esc(b.name) + ' <b class="' + (b.days === null || b.days > 3 ? 'warnc' : 'good') + '">' + (b.days === null ? 'none found' : b.days === 0 ? 'today' : b.days === 1 ? 'yesterday' : b.days + ' days ago') + '</b>';
+    }).join(' · ') + '</div>';
     html += '<div class="grid g3" style="align-items:start">' + Object.keys(bySrc).map(function (k) {
       var list = bySrc[k];
       if (k === 'cross' && !list.length) return '';

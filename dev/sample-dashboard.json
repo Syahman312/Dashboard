@@ -440,7 +440,7 @@
         },
         "lastChange": 1794697200000
       },
-      "ms": 7
+      "ms": 8
     },
     "finance": {
       "name": "Finance",
@@ -2238,7 +2238,7 @@
           "url": "https://docs.google.com/spreadsheets/d/d/edit#gid=1000"
         }
       },
-      "ms": 12
+      "ms": 10
     },
     "garage": {
       "name": "Garage",
@@ -2730,7 +2730,7 @@
         },
         "lastChange": 1794657600000
       },
-      "ms": 2
+      "ms": 3
     },
     "vault": {
       "name": "Vault",
@@ -2988,6 +2988,31 @@
             }
           ]
         },
+        "per": {
+          "months": 12,
+          "signed": 11,
+          "essential": 1,
+          "technical": 1,
+          "epsm": false,
+          "po": 2,
+          "done": false
+        },
+        "results": [
+          {
+            "code": "FR",
+            "res": "Passed",
+            "score": 62,
+            "date": "2026-09-10"
+          }
+        ],
+        "classes": {
+          "attended": 1,
+          "missed": 1,
+          "rate": 50,
+          "month": 1,
+          "missedMonth": 1,
+          "hoursYear": 2.5
+        },
         "lastChange": 1794272400000
       },
       "ms": 1
@@ -3032,7 +3057,14 @@
               "type": "Flight",
               "date": "2026-11-25",
               "time": "08:30"
-            }
+            },
+            "settle": [
+              {
+                "from": "Ali",
+                "to": "Me",
+                "amt": 300
+              }
+            ]
           }
         ],
         "next": {
@@ -3066,7 +3098,14 @@
             "type": "Flight",
             "date": "2026-11-25",
             "time": "08:30"
-          }
+          },
+          "settle": [
+            {
+              "from": "Ali",
+              "to": "Me",
+              "amt": 300
+            }
+          ]
         },
         "past": [
           {
@@ -3076,7 +3115,8 @@
             "end": "2026-09-19",
             "spent": 650,
             "budget": 800,
-            "ccy": "MYR"
+            "ccy": "MYR",
+            "settle": []
           }
         ],
         "count": {
@@ -3096,6 +3136,23 @@
       "appProp": "NEST_APP_URL",
       "staleDays": 45,
       "summary": {
+        "split": {
+          "paid": [
+            {
+              "name": "Siti",
+              "amount": 400
+            },
+            {
+              "name": "Aiman",
+              "amount": 2300
+            }
+          ],
+          "owe": {
+            "from": "Siti",
+            "to": "Aiman",
+            "amt": 950
+          }
+        },
         "moveIn": "2026-11-15",
         "daysToMoveIn": 0,
         "budget": 4000,
@@ -3185,7 +3242,56 @@
         "overdueAmount": 1850,
         "pendingApprovals": 3,
         "salesGoalPct": 64,
-        "lastChange": 1794729000000
+        "lastChange": 1794729000000,
+        "billsDueCount": 2,
+        "billsDueAmount": 940,
+        "billsOwed": 2300,
+        "netAssets": 16740.5,
+        "month": {
+          "month": "2026-11",
+          "sales": 9400,
+          "costs": 5150,
+          "net": 4250
+        },
+        "forecast": {
+          "d30": 15100,
+          "d60": 13900,
+          "d90": 12650
+        },
+        "tax": {
+          "rate": 24,
+          "reserve": 3200
+        },
+        "close": {
+          "lastLocked": "2026-09",
+          "prevMonth": "2026-10"
+        },
+        "owner": {
+          "share": 50,
+          "myShare": 8370.25,
+          "drawingsMonth": 1500,
+          "capitalMonth": 0
+        },
+        "due": [
+          {
+            "type": "bill",
+            "date": "2026-11-18",
+            "amount": 640,
+            "text": "TNB electric"
+          },
+          {
+            "type": "invoice",
+            "date": "2026-11-20",
+            "amount": 3200,
+            "text": "INV-0042 · Kedai Ali"
+          },
+          {
+            "type": "bill",
+            "date": "2026-11-21",
+            "amount": 300,
+            "text": "Shop rent"
+          }
+        ]
       },
       "ms": 0
     }
@@ -3587,10 +3693,10 @@
       "level": "warn",
       "area": "json",
       "message": "1 row(s) in the Data tab cannot be read",
-      "detail": "row 18",
+      "detail": "row 26",
       "ref": {
         "gid": 1000,
-        "row": 18
+        "row": 26
       },
       "fix": {
         "where": "app",
@@ -3614,6 +3720,34 @@
         "steps": [
           "If the spending is right, raise that category's amount in the Budget tab of your Dashboard sheet.",
           "Otherwise it is a nudge to spend less there for the rest of the month."
+        ]
+      }
+    },
+    {
+      "source": "finance",
+      "level": "warn",
+      "area": "backup",
+      "message": "No Finance backup found in Drive",
+      "detail": "Looked for files named ledger-….json.gz",
+      "fix": {
+        "where": "app",
+        "steps": [
+          "Open the Finance app → Settings → Backups and tap Backup now.",
+          "If it keeps failing, run authorize() once in the Finance Apps Script editor to switch the daily backup back on."
+        ]
+      }
+    },
+    {
+      "source": "vault",
+      "level": "warn",
+      "area": "backup",
+      "message": "No Vault backup found in Drive",
+      "detail": "Looked for files named vault-backup-….json",
+      "fix": {
+        "where": "app",
+        "steps": [
+          "Open Vault → Settings and tap Backup now.",
+          "Check the daily job is on: run setup in the Vault Apps Script editor once."
         ]
       }
     },
@@ -3844,9 +3978,25 @@
       }
     }
   ],
+  "backups": [
+    {
+      "key": "finance",
+      "name": "Finance",
+      "look": "files named ledger-….json.gz",
+      "last": null,
+      "days": null
+    },
+    {
+      "key": "vault",
+      "name": "Vault",
+      "look": "files named vault-backup-….json",
+      "last": null,
+      "days": null
+    }
+  ],
   "counts": {
     "error": 3,
-    "warn": 21,
+    "warn": 23,
     "info": 13
   },
   "brief": [
@@ -3926,6 +4076,27 @@
       "tone": "warn"
     },
     {
+      "date": "2026-11-18",
+      "days": 3,
+      "label": "Pay TNB electric · RM 640.00",
+      "src": "business",
+      "tone": "warn"
+    },
+    {
+      "date": "2026-11-20",
+      "days": 5,
+      "label": "Collect INV-0042 · Kedai Ali · RM 3200.00",
+      "src": "business",
+      "tone": "good"
+    },
+    {
+      "date": "2026-11-21",
+      "days": 6,
+      "label": "Pay Shop rent · RM 300.00",
+      "src": "business",
+      "tone": "warn"
+    },
+    {
       "date": "2026-11-23",
       "days": 8,
       "label": "Payday (expected)",
@@ -3959,20 +4130,6 @@
       "label": "Goal: Cut close to 5 days",
       "src": "career",
       "tone": ""
-    },
-    {
-      "date": "2026-12-09",
-      "days": 24,
-      "label": "Demo Car road tax",
-      "src": "garage",
-      "tone": "warn"
-    },
-    {
-      "date": "2026-12-25",
-      "days": 40,
-      "label": "SBR exam",
-      "src": "career",
-      "tone": "warn"
     }
   ],
   "todayStrip": {
@@ -4257,6 +4414,15 @@
     {
       "level": "warn",
       "src": "business",
+      "title": "2 bills due this week",
+      "detail": "RM 940.00 to pay",
+      "date": null,
+      "days": null,
+      "view": "business"
+    },
+    {
+      "level": "warn",
+      "src": "business",
       "title": "3 waiting for your OK",
       "detail": "Approve or reject in the Business app",
       "date": null,
@@ -4289,6 +4455,15 @@
       "date": "2027-03-15",
       "days": 120,
       "view": "vault"
+    },
+    {
+      "level": "info",
+      "src": "business",
+      "title": "Close 2026-10 in the Business app",
+      "detail": "Month-end close not locked yet",
+      "date": null,
+      "days": null,
+      "view": "business"
     },
     {
       "level": "info",

@@ -85,6 +85,31 @@ function readCareer_(ss, ctx) {
   var wins = of('win'), winDates = wins.map(function (w) { return isoOrEmpty_(w.date); }).filter(String).sort();
   var skills = of('skill');
 
+  // ACCA PER: same counting as the NextRole app (36 months signed off, 5 essential + 4 technical objectives, EPSM)
+  var mIdx = function (v) { var m = /^(\d{4})-(\d{2})/.exec(String(v || '')); return m ? +m[1] * 12 + (+m[2] - 1) : null; };
+  var cm = mIdx(ctx.today), allM = {}, okM = {};
+  of('pexp').forEach(function (x) {
+    var a = mIdx(x.start); if (a === null) return;
+    var b = x.end ? mIdx(x.end) : cm - 1;
+    for (var i = a; i <= Math.min(b, cm); i++) { allM[i] = 1; if (x.st === 'Signed off') okM[i] = 1; }
+  });
+  var poOk = of('po').filter(function (p) { return p.st === 'Signed off'; }).map(function (p) { return text_(p.c); });
+  var ess = poOk.filter(function (c) { return /^PO[1-5]$/.test(c); }).length, tech = poOk.length - ess;
+  var epsm = papers.some(function (p) { return text_(p.c) === 'EPSM' && (p.st === 'Passed' || p.st === 'Exempt'); });
+  var per = of('pexp').length || poOk.length ? { months: Object.keys(allM).length, signed: Object.keys(okM).length, essential: Math.min(5, ess), technical: Math.min(4, tech), epsm: epsm } : null;
+  if (per) { per.po = per.essential + per.technical; per.done = per.signed >= 36 && per.po >= 9 && epsm; }
+
+  var results = of('sit').filter(function (x) { return (x.res === 'Passed' || x.res === 'Failed') && isoOrEmpty_(x.date); })
+    .sort(function (a, b) { return a.date < b.date ? 1 : -1; }).slice(0, 4)
+    .map(function (x) { return { code: text_(x.c), res: x.res, score: +x.score || null, date: x.date }; });
+
+  var toMin = function (t) { var m = /^(\d{1,2}):(\d{2})/.exec(String(t || '')); return m ? +m[1] * 60 + +m[2] : 0; };
+  var clog = of('clog'), att = clog.filter(function (l) { return l.st === 'Attended'; }), mis = clog.filter(function (l) { return l.st === 'Missed'; });
+  var inMonth = function (l) { return String(l.date || '').slice(0, 7) === ctx.today.slice(0, 7); };
+  var classes = clog.length ? { attended: att.length, missed: mis.length, rate: att.length + mis.length ? Math.round(att.length / (att.length + mis.length) * 100) : null,
+    month: att.filter(inMonth).length, missedMonth: mis.filter(inMonth).length,
+    hoursYear: round2_(att.filter(function (l) { return String(l.date || '').slice(0, 4) === year; }).reduce(function (t, l) { return t + Math.max(0, toMin(l.t2) - toMin(l.t1)) / 60; }, 0)) } : null;
+
   return {
     summary: {
       role: text_(me.role), target: text_(me.target),
@@ -98,6 +123,7 @@ function readCareer_(ss, ctx) {
       skills: { total: skills.length, atTarget: skills.filter(function (s) { return +s.lvl >= +s.tgt; }).length,
         gaps: skills.filter(function (s) { return +s.tgt > +s.lvl; }).sort(function (a, b) { return (b.tgt - b.lvl) - (a.tgt - a.lvl); }).slice(0, 3)
           .map(function (s) { return { name: text_(s.name), lvl: +s.lvl || 0, tgt: +s.tgt || 0 }; }) },
+      per: per, results: results, classes: classes,
       lastChange: lastChange
     },
     issues: issues.list
@@ -107,6 +133,36 @@ function readCareer_(ss, ctx) {
 /* =========================================================
  * Voyage: full app state as JSON, split over column A of the hidden "_voyage" tab
  * ======================================================= */
+
+/** Who owes whom on a shared trip: same rule as Voyage's split bill (payer gets credit, sharers split each expense, payments settle). */
+function tripSettle_(t, toHome) {
+  var P = (Array.isArray(t.people) ? t.people : []).map(text_).filter(String);
+  if (P.length < 2) return [];
+  var b = {};
+  P.forEach(function (p) { b[p] = 0; });
+  (Array.isArray(t.exp) ? t.exp : []).forEach(function (e) {
+    var a = toHome(t, e) || 0, who = P.indexOf(text_(e.paid)) >= 0 ? text_(e.paid) : P[0];
+    var sp = (Array.isArray(e.split) ? e.split : []).map(text_).filter(function (p) { return P.indexOf(p) >= 0; }), on = sp.length ? sp : P;
+    b[who] += a; on.forEach(function (p) { b[p] -= a / on.length; });
+  });
+  (Array.isArray(t.pay) ? t.pay : []).forEach(function (x) { var f = text_(x.from), to = text_(x.to); if (P.indexOf(f) >= 0 && P.indexOf(to) >= 0) { b[f] += Number(x.amt) || 0; b[to] -= Number(x.amt) || 0; } });
+  return settleUp_(b);
+}
+
+/** Fewest payments to square a balance map { person: +gets back / -owes }. */
+function settleUp_(b) {
+  var cr = [], dr = [], out = [], i = 0, j = 0;
+  Object.keys(b).forEach(function (p) { if (b[p] > 0.005) cr.push([p, b[p]]); else if (b[p] < -0.005) dr.push([p, -b[p]]); });
+  cr.sort(function (x, y) { return y[1] - x[1]; }); dr.sort(function (x, y) { return y[1] - x[1]; });
+  while (i < dr.length && j < cr.length) {
+    var m = Math.min(dr[i][1], cr[j][1]);
+    out.push({ from: dr[i][0], to: cr[j][0], amt: round2_(m) });
+    dr[i][1] -= m; cr[j][1] -= m;
+    if (dr[i][1] < 0.005) i++;
+    if (cr[j][1] < 0.005) j++;
+  }
+  return out.filter(function (x) { return x.amt >= 0.01; });
+}
 
 function readVoyage_(ss, ctx) {
   var issues = makeIssues_('voyage');
@@ -147,7 +203,8 @@ function readVoyage_(ss, ctx) {
       todoNext: openTodo.map(function (x) { return { task: text_(x.t), due: isoOrEmpty_(x.due) || null }; })
         .sort(function (a, b) { return (a.due || '9999') < (b.due || '9999') ? -1 : 1; }).slice(0, 4),
       packed: pack.filter(function (p) { return p.ok; }).length, packTotal: pack.length,
-      bookings: book.length, nextBooking: nextBook
+      bookings: book.length, nextBooking: nextBook,
+      settle: tripSettle_(t, toHome)
     };
   });
   var ahead = all.filter(function (t) { return t.end && t.end >= ctx.today; }).sort(function (a, b) { return a.start < b.start ? -1 : 1; });
@@ -158,7 +215,7 @@ function readVoyage_(ss, ctx) {
     summary: {
       trips: ahead.slice(0, 4),
       next: ahead[0] || null,
-      past: past.slice(0, 4).map(function (t) { return { name: t.name, dest: t.dest, start: t.start, end: t.end, spent: t.spent, budget: t.budget, ccy: t.ccy }; }),
+      past: past.slice(0, 4).map(function (t) { return { name: t.name, dest: t.dest, start: t.start, end: t.end, spent: t.spent, budget: t.budget, ccy: t.ccy, settle: t.settle }; }),
       count: { ahead: ahead.length, past: past.length,
         thisYear: all.filter(function (t) { return String(t.start || '').slice(0, 4) === year; }).length },
       // Voyage stamps each save in `updated`; the file's own change time is the fallback.
@@ -207,7 +264,7 @@ function readNest_(ss, ctx) {
     seen(r);
     var actual = toAmount_(r.actual), est = toAmount_(r.est) || 0;
     return { name: text_(r.name) || '(item)', room: rooms[text_(r.roomId)] || '', priority: text_(r.priority), status: text_(r.status) || 'idea',
-      est: est, actual: actual, cost: actual !== null ? actual : est };
+      est: est, actual: actual, cost: actual !== null ? actual : est, paid: text_(r.paid) };
   });
   var by = function (st) { return items.filter(function (i) { return i.status === st; }); };
   var spent = round2_(sum_(by('delivered'), function (i) { return i.cost; }));
@@ -233,8 +290,8 @@ function readNest_(ss, ctx) {
 
   // Running the home: rent, and house spending against the monthly budget
   var month = ctx.today.slice(0, 7);
-  var exps = T.exps.exists ? T.exps.rows.map(function (r) { seen(r); return { date: isoOrEmpty_(r.date), amount: toAmount_(r.amount) || 0 }; }) : [];
-  var pays = T.pays.exists ? T.pays.rows.map(function (r) { seen(r); return { month: text_(r.month).slice(0, 7), amount: toAmount_(r.amount) || 0 }; }) : [];
+  var exps = T.exps.exists ? T.exps.rows.map(function (r) { seen(r); return { date: isoOrEmpty_(r.date), amount: toAmount_(r.amount) || 0, paid: text_(r.paid) }; }) : [];
+  var pays = T.pays.exists ? T.pays.rows.map(function (r) { seen(r); return { month: text_(r.month).slice(0, 7), amount: toAmount_(r.amount) || 0, paid: text_(r.paid) }; }) : [];
   var monthSpent = round2_(sum_(exps.filter(function (x) { return x.date.slice(0, 7) === month; }), function (x) { return x.amount; }) +
     sum_(pays.filter(function (p) { return p.month === month; }), function (p) { return p.amount; }));
   var budgets = s.budgets && typeof s.budgets === 'object' ? s.budgets : {};
@@ -249,8 +306,21 @@ function readNest_(ss, ctx) {
       paid: pays.some(function (p) { return p.month === month; }),
       leaseEnd: leaseEnd || null, leaseDaysLeft: leaseEnd ? daysBetween_(ctx.today, leaseEnd) : null };
   }
+  // Who paid what, split equally between the two partners (same as Nest's "Who paid what" card)
+  var payers = {};
+  by('ordered').concat(by('delivered')).concat(pays).concat(exps).forEach(function (x) {
+    var amt = x.cost !== undefined ? x.cost : x.amount;
+    if (x.paid && amt > 0) payers[x.paid] = (payers[x.paid] || 0) + amt;
+  });
+  var names = Object.keys(payers), split = null;
+  if (names.length === 2) {
+    var half = (payers[names[0]] + payers[names[1]]) / 2, gap = round2_(payers[names[0]] - half);
+    split = { paid: names.map(function (n) { return { name: n, amount: round2_(payers[n]) }; }),
+      owe: Math.abs(gap) > 0.5 ? { from: gap > 0 ? names[1] : names[0], to: gap > 0 ? names[0] : names[1], amt: Math.abs(gap) } : null };
+  }
   return {
     summary: {
+      split: split,
       moveIn: moveIn || null, daysToMoveIn: moveIn ? daysBetween_(ctx.today, moveIn) : null,
       budget: budget, spent: spent, committed: committed, planned: planned,
       left: budget ? round2_(budget - spent - committed) : null,

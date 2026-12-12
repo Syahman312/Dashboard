@@ -169,7 +169,7 @@ function warmUp() {
   if (hour >= 6) refreshCache_();
 }
 
-function buildDashboard_(now, openById, fetchUrl) {
+function buildDashboard_(now, openById, fetchUrl, findFiles) {
   openById = openById || function (id) { return SpreadsheetApp.openById(id); };
   fetchUrl = fetchUrl || function (url) {
     var r = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true });
@@ -214,6 +214,11 @@ function buildDashboard_(now, openById, fetchUrl) {
     }
   }
 
+  out.backups = backups_(out.sources, ctx, findFiles);
+  out.backups.forEach(function (b) {
+    if (b.days === null) out.issues.push({ source: b.key, level: 'warn', area: 'backup', message: 'No ' + b.name + ' backup found in Drive', detail: 'Looked for ' + b.look });
+    else if (b.days > 3) out.issues.push({ source: b.key, level: 'warn', area: 'backup', message: 'Last ' + b.name + ' backup was ' + b.days + ' days ago', detail: 'Daily backups should run every day' });
+  });
   out.issues = out.issues.concat(crossChecks_(out.sources, ctx));
   markRecovered_(out.issues, out.sources);
   addFixes_(out.issues);
@@ -288,6 +293,9 @@ function alerts_(sources, sync, ctx) {
   var bz = sources.business && sources.business.ok ? sources.business.summary : null;
   if (bz) {
     if (bz.overdueCount) add('bad', 'business', bz.overdueCount + ' overdue invoice' + (bz.overdueCount === 1 ? '' : 's'), 'RM ' + bz.overdueAmount.toFixed(2) + ' late', null, 'business');
+    if (bz.billsDueCount) add('warn', 'business', bz.billsDueCount + ' bill' + (bz.billsDueCount === 1 ? '' : 's') + ' due this week', 'RM ' + bz.billsDueAmount.toFixed(2) + ' to pay', null, 'business');
+    if (bz.forecast && bz.forecast.d30 < 0) add('bad', 'business', 'Business cash runs short within 30 days', 'Forecast RM ' + bz.forecast.d30.toFixed(2), null, 'business');
+    if (bz.close && bz.close.prevMonth && (!bz.close.lastLocked || bz.close.lastLocked < bz.close.prevMonth) && +ctx.today.slice(8, 10) >= 10) add('info', 'business', 'Close ' + bz.close.prevMonth + ' in the Business app', 'Month-end close not locked yet', null, 'business');
     if (bz.pendingApprovals) add('warn', 'business', bz.pendingApprovals + ' waiting for your OK', 'Approve or reject in the Business app', null, 'business');
   }
   var f = sources.flow && sources.flow.ok ? sources.flow.summary : null;
@@ -406,6 +414,8 @@ function upcoming_(sources, ctx) {
   }
   garageReminders_(sources).forEach(function (r) { add(r.date, r.text, 'garage', 'warn'); });
   lifeUpcoming_(sources, add);
+  var bz = sources.business && sources.business.ok ? sources.business.summary : null;
+  if (bz) (bz.due || []).forEach(function (x) { add(x.date, (x.type === 'bill' ? 'Pay ' : 'Collect ') + x.text + ' · RM ' + x.amount.toFixed(2), 'business', x.type === 'bill' ? 'warn' : 'good'); });
   out.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
   return out.slice(0, 12);
 }
@@ -430,10 +440,41 @@ function readBusiness_(url, key, fetchUrl) {
   var text = fetchUrl(url + '?action=summary&key=' + encodeURIComponent(key)), j;
   try { j = JSON.parse(text); } catch (e) { throw new Error('Bad reply from the Business app (is BUSINESS_URL the /exec link?)'); }
   if (j.error) throw new Error(j.error === 'Wrong key' ? 'Wrong BUSINESS_KEY (must match SUMMARY_KEY in the Business app)' : j.error);
-  var n = function (v) { return Number(v) || 0; };
+  var n = function (v) { return Number(v) || 0; }, opt = function (v) { return v === null || v === undefined || v === '' ? null : n(v); };
+  var o = function (v) { return v && typeof v === 'object' ? v : null; }, month = o(j.month), fc = o(j.forecast), tax = o(j.tax), close = o(j.close), own = o(j.owner);
+  var iso = function (v) { return /^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? String(v) : null; };
   return { issues: [], summary: { cash: n(j.cash), toCollect: n(j.toCollect), overdueCount: n(j.overdueCount), overdueAmount: n(j.overdueAmount),
-    pendingApprovals: n(j.pendingApprovals), salesGoalPct: j.salesGoalPct === null || j.salesGoalPct === undefined ? null : n(j.salesGoalPct),
-    lastChange: Date.parse(j.lastSync) || null } };
+    pendingApprovals: n(j.pendingApprovals), salesGoalPct: opt(j.salesGoalPct),
+    lastChange: Date.parse(j.lastSync) || null,
+    // newer Business app versions send these; older ones leave them null
+    billsDueCount: opt(j.billsDueCount), billsDueAmount: opt(j.billsDueAmount), billsOwed: opt(j.billsOwed), netAssets: opt(j.netAssets),
+    month: month ? { month: String(month.month || ''), sales: n(month.sales), costs: n(month.costs), net: n(month.net) } : null,
+    forecast: fc ? { d30: n(fc.d30), d60: n(fc.d60), d90: n(fc.d90) } : null,
+    tax: tax ? { rate: opt(tax.rate), reserve: n(tax.reserve) } : null,
+    close: close ? { lastLocked: close.lastLocked ? String(close.lastLocked).slice(0, 7) : null, prevMonth: String(close.prevMonth || '').slice(0, 7) } : null,
+    owner: own ? { share: opt(own.share), myShare: opt(own.myShare), drawingsMonth: n(own.drawingsMonth), capitalMonth: n(own.capitalMonth) } : null,
+    due: (Array.isArray(j.due) ? j.due : []).filter(function (x) { return x && iso(x.date); }).slice(0, 12)
+      .map(function (x) { return { type: x.type === 'bill' ? 'bill' : 'invoice', date: iso(x.date), amount: n(x.amount), text: String(x.text || '').slice(0, 80) }; }) } };
+}
+
+/**
+ * Newest daily backup of Finance (Drive "Ledger backups", ledger-*.json.gz) and Vault (vault-backup-*.json).
+ * findFiles(query) returns [{ name, created (ms) }]; read-only Drive search by file name.
+ */
+function backups_(sources, ctx, findFiles) {
+  findFiles = findFiles || function (q) {
+    var it = DriveApp.searchFiles(q), out = [], n = 0;
+    while (it.hasNext() && n++ < 200) { var f = it.next(); out.push({ name: f.getName(), created: f.getDateCreated().getTime() }); }
+    return out;
+  };
+  return [
+    { key: 'finance', name: 'Finance', look: 'files named ledger-….json.gz', q: "title contains 'ledger-' and trashed = false", re: /^ledger-\d{4}-\d{2}-\d{2}_\d{4}-.*\.json\.gz$/ },
+    { key: 'vault', name: 'Vault', look: 'files named vault-backup-….json', q: "title contains 'vault-backup-' and trashed = false", re: /^vault-backup-.*\.json$/ }
+  ].filter(function (b) { return sources[b.key] && sources[b.key].ok; }).map(function (b) {
+    var last = null;
+    try { findFiles(b.q).forEach(function (f) { if (b.re.test(f.name) && (last === null || f.created > last)) last = f.created; }); } catch (e) { last = null; }
+    return { key: b.key, name: b.name, look: b.look, last: last, days: last === null ? null : Math.floor((ctx.now - last) / 864e5) };
+  });
 }
 
 /** Checks that need two apps at once. */

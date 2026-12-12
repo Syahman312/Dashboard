@@ -11,6 +11,8 @@
  */
 
 var FIX_RULES = [
+  { area: 'backup', source: 'finance', where: 'app', steps: ['Open the Finance app → Settings → Backups and tap Backup now.', 'If it keeps failing, run authorize() once in the Finance Apps Script editor to switch the daily backup back on.'] },
+  { area: 'backup', source: 'vault', where: 'app', steps: ['Open Vault → Settings and tap Backup now.', 'Check the daily job is on: run setup in the Vault Apps Script editor once.'] },
   /* ---------- Sync & connections (all apps) ---------- */
   { area: 'sync', where: 'app', steps: function (i, s) {
     return [

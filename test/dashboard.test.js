@@ -9,8 +9,9 @@ const BOOKS = { g: fx.garage(), f: fx.finance(), w: fx.flow(), v: fx.vault(), d:
 
 function build() {
   const gs = load(PROPS);
-  return gs.buildDashboard_(fx.NOW, id => fakeSpreadsheet(BOOKS[id]));
+  return gs.buildDashboard_(fx.NOW, id => fakeSpreadsheet(BOOKS[id]), null, FRESH_BACKUPS);
 }
+const FRESH_BACKUPS = () => [{ name: 'ledger-2026-11-15_0300-daily.json.gz', created: fx.NOW.getTime() - 5 * 3600e3 }, { name: 'vault-backup-2026-11-14_0300.json', created: fx.NOW.getTime() - 29 * 3600e3 }];
 const has = (issues, src, re) => issues.some(i => i.source === src && re.test(i.message));
 
 test('shared: date parsing', () => {
@@ -280,7 +281,7 @@ test('every problem says how to fix it and where to go', () => {
   const d = build();
   const noFix = d.issues.filter(i => !i.fix || !i.fix.steps.length);
   assert.deepEqual(JSON.parse(JSON.stringify(noFix.map(i => i.source + '/' + i.area + ': ' + i.message))), []);
-  const noLink = d.issues.filter(i => !i.ref && i.source !== 'cross');
+  const noLink = d.issues.filter(i => !i.ref && i.source !== 'cross' && i.area !== 'backup');
   assert.deepEqual(JSON.parse(JSON.stringify(noLink.map(i => i.message))), [], 'every problem links to a row or tab');
   const sync = d.issues.find(i => i.source === 'finance' && i.area === 'sync');
   assert.match(sync.fix.steps[1], /Finance → Settings → Sync/);
@@ -664,4 +665,36 @@ test('business: reads the summary from the Business web app', () => {
   const evil = run({ BUSINESS_URL: 'https://evil.example/exec', BUSINESS_KEY: 'k' }, '{}');
   assert.equal(evil.s.ok, false);
   assert.equal(evil.seen.length, 0); // key never sent to another host
+});
+
+test('backups: newest Finance and Vault backup, warn when old or missing', () => {
+  const gs = load(PROPS), open = id => fakeSpreadsheet(BOOKS[id]);
+  let d = gs.buildDashboard_(fx.NOW, open, null, FRESH_BACKUPS);
+  assert.deepEqual(JSON.parse(JSON.stringify(d.backups.map(b => [b.key, b.days]))), [['finance', 0], ['vault', 1]]);
+  assert.ok(!d.issues.some(i => i.area === 'backup'));
+  d = gs.buildDashboard_(fx.NOW, open, null, q => /ledger/.test(q) ? [{ name: 'ledger-2026-11-01_0300-daily.json.gz', created: Date.parse('2026-11-01T03:00:00+08:00') }, { name: 'ledger-notes.txt', created: fx.NOW.getTime() }] : []);
+  assert.ok(has(d.issues, 'finance', /Last Finance backup was 14 days ago/));
+  assert.ok(has(d.issues, 'vault', /No Vault backup found/));
+  assert.ok(d.issues.filter(i => i.area === 'backup').every(i => i.fix && i.fix.steps.length));
+});
+
+test('life: PER, exam results, classes, Nest split and trip split', () => {
+  const d = build();
+  const c = d.sources.career.summary;
+  // x1 Nov 2025–Sep 2026 = 11 signed; x2 (no end) runs to last month (Oct); this month counts once it ends
+  assert.equal(c.per.signed, 11);
+  assert.equal(c.per.months, 12);
+  assert.equal(c.per.essential, 1);
+  assert.equal(c.per.technical, 1);
+  assert.equal(c.per.po, 2);
+  assert.equal(c.per.done, false);
+  assert.deepEqual(JSON.parse(JSON.stringify(c.results)), [{ code: 'FR', res: 'Passed', score: 62, date: '2026-09-10' }]);
+  assert.equal(c.classes.rate, 50);
+  assert.equal(c.classes.hoursYear, 2.5);
+  const n = d.sources.nest.summary.split;
+  // Aiman 2300 (fridge), Siti 400 (microwave); shortlisted bed frame does not count
+  assert.deepEqual(JSON.parse(JSON.stringify(n.owe)), { from: 'Siti', to: 'Aiman', amt: 950 });
+  const t = d.sources.voyage.summary.next;
+  // Flight 1800 paid by Me, shared → Ali owes 900; hotel 33000 JPY = 1000 paid by Ali, shared → Me owes 500; Ali paid back 100
+  assert.deepEqual(JSON.parse(JSON.stringify(t.settle)), [{ from: 'Ali', to: 'Me', amt: 300 }]);
 });

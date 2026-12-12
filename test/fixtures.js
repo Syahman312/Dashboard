@@ -193,6 +193,14 @@ function career() {
   rec({ id: 's1', kind: 'skill', name: 'Power BI', lvl: 1, tgt: 4 });
   rec({ id: 's2', kind: 'skill', name: 'Excel', lvl: 4, tgt: 4 });
   rec({ id: 'p1', kind: 'pay', title: 'Nov payslip', sal: 7000, date: addDays(TODAY, -5) });
+  rec({ id: 'x1', kind: 'pexp', title: 'Executive', start: '2025-11', st: 'Signed off', end: '2026-09' });
+  rec({ id: 'x2', kind: 'pexp', title: 'Executive', start: '2026-10', st: 'Waiting for sign-off' });
+  rec({ id: 'po-PO1', kind: 'po', c: 'PO1', st: 'Signed off' });
+  rec({ id: 'po-PO7', kind: 'po', c: 'PO7', st: 'Signed off' });
+  rec({ id: 'po-PO8', kind: 'po', c: 'PO8', st: 'In progress' });
+  rec({ id: 'r1', kind: 'sit', c: 'FR', res: 'Passed', score: 62, date: '2026-09-10' });
+  rec({ id: 'l1', kind: 'clog', c: 'SBR', st: 'Attended', date: addDays(TODAY, -2), t1: '20:00', t2: '22:30' });
+  rec({ id: 'l2', kind: 'clog', c: 'SBR', st: 'Missed', date: addDays(TODAY, -9), t1: '20:00', t2: '22:30' });
   rec({ id: 'gx', kind: 'goal', title: 'Deleted goal', due: addDays(TODAY, 3), pct: 0, deleted: 1 });
   rows.push(['bad', '{not json', 'goal', '', '', '', '', '']);
   return { Data: rows };
@@ -202,7 +210,8 @@ function career() {
 function voyage() {
   const data = { trips: [
     { name: 'Japan autumn', dest: 'Osaka', start: addDays(TODAY, 10), end: addDays(TODAY, 17), budget: 6000, ccy: 'MYR', lcy: 'JPY', fx: 33,
-      exp: [{ amt: 1800, cur: 'MYR', cat: 'Flights' }, { amt: 33000, cur: 'JPY', cat: 'Hotel' }],
+      people: ['Me', 'Ali'], pay: [{ from: 'Ali', to: 'Me', amt: 100 }],
+      exp: [{ amt: 1800, cur: 'MYR', cat: 'Flights', paid: 'Me' }, { amt: 33000, cur: 'JPY', cat: 'Hotel', paid: 'Ali', split: ['Me', 'Ali'] }],
       todo: [{ t: 'Buy JR pass', due: addDays(TODAY, -1), ok: false }, { t: 'Book hotel', ok: true }, { t: 'Travel insurance', due: addDays(TODAY, 5), ok: false }],
       pack: [{ t: 'Passport', ok: true }, { t: 'Adapter', ok: false }],
       book: [{ type: 'Flight', date: addDays(TODAY, 10), time: '08:30', ref: 'SECRETREF', detail: 'MH52' }],
@@ -219,11 +228,11 @@ function nest() {
   const U = Date.parse('2026-11-12T20:00:00+08:00');
   return {
     rooms: [['id', 'name', 'icon', 'u'], ['r1', 'Kitchen', '🍳', U], ['r2', 'Bedroom', '🛏️', U]],
-    items: [['id', 'roomId', 'name', 'category', 'priority', 'status', 'est', 'actual', 'shop', 'link', 'date', 'warranty', 'notes', 'u'],
-      ['i1', 'r1', 'Fridge', 'Appliance', 'must', 'delivered', 2500, 2300, '', 'https://private', '', '', 'private', U],
-      ['i2', 'r1', 'Microwave', 'Appliance', 'must', 'ordered', 400, '', '', '', '', '', '', U],
-      ['i3', 'r2', 'Bed frame', 'Furniture', 'must', 'shortlist', 1200, '', '', '', '', '', '', U],
-      ['i4', 'r2', 'Lamp', 'Decor', 'nice', 'idea', 150, '', '', '', '', '', '', U]],
+    items: [['id', 'roomId', 'name', 'category', 'priority', 'status', 'est', 'actual', 'shop', 'link', 'date', 'warranty', 'notes', 'u', 'paid'],
+      ['i1', 'r1', 'Fridge', 'Appliance', 'must', 'delivered', 2500, 2300, '', 'https://private', '', '', 'private', U, 'Aiman'],
+      ['i2', 'r1', 'Microwave', 'Appliance', 'must', 'ordered', 400, '', '', '', '', '', '', U, 'Siti'],
+      ['i3', 'r2', 'Bed frame', 'Furniture', 'must', 'shortlist', 1200, '', '', '', '', '', '', U, 'Siti'],
+      ['i4', 'r2', 'Lamp', 'Decor', 'nice', 'idea', 150, '', '', '', '', '', '', U, '']],
     tasks: [['id', 'name', 'roomId', 'interval', 'lastDone', 'notes', 'u'],
       ['t1', 'Clean aircon filter', 'r2', 3, '2026-07-01', '', U],
       ['t2', 'Descale kettle', 'r1', 1, addDays(TODAY, -20), '', U]],

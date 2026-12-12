@@ -32,7 +32,13 @@ books.n.pays = [['id', 'month', 'amount', 'date', 'paid', 'u'], ['p1', '2026-10'
 const gs = load({ GARAGE_SHEET_ID: 'g', FINANCE_SHEET_ID: 'f', FLOW_SHEET_ID: 'w', VAULT_SHEET_ID: 'v', DASHBOARD_SHEET_ID: 'd', NEXTROLE_SHEET_ID: 'c', VOYAGE_SHEET_ID: 'y', NEST_SHEET_ID: 'n',
   NEST_APP_URL: 'https://example.com/nest', BUSINESS_URL: 'https://script.google.com/macros/s/sample/exec', BUSINESS_KEY: 'k', BUSINESS_APP_URL: 'https://example.com/business',
   FLOW_APP_URL: 'https://example.com/flow', GARAGE_APP_URL: 'https://example.com/garage' }); // Finance left unset to show the 'Link app' button
-const biz = () => JSON.stringify({ cash: 12840.5, toCollect: 6200, overdueCount: 2, overdueAmount: 1850, pendingApprovals: 3, salesGoalPct: 64, lastSync: '2026-11-15T07:50:00.000Z' });
+const biz = () => JSON.stringify({ cash: 12840.5, toCollect: 6200, overdueCount: 2, overdueAmount: 1850, pendingApprovals: 3, salesGoalPct: 64, lastSync: '2026-11-15T07:50:00.000Z',
+  billsDueCount: 2, billsDueAmount: 940, billsOwed: 2300, netAssets: 16740.5,
+  month: { month: '2026-11', sales: 9400, costs: 5150, net: 4250 },
+  forecast: { d30: 15100, d60: 13900, d90: 12650 },
+  tax: { rate: 24, reserve: 3200 }, close: { lastLocked: '2026-09', prevMonth: '2026-10' },
+  owner: { share: 50, myShare: 8370.25, drawingsMonth: 1500, capitalMonth: 0 },
+  due: [{ type: 'bill', date: '2026-11-18', amount: 640, text: 'TNB electric' }, { type: 'invoice', date: '2026-11-20', amount: 3200, text: 'INV-0042 · Kedai Ali' }, { type: 'bill', date: '2026-11-21', amount: 300, text: 'Shop rent' }] });
 const d = gs.buildDashboard_(fx.NOW, id => fakeSpreadsheet(books[id]), biz);
 Object.keys(d.sources).forEach(k => { if (k !== 'business') d.sources[k].url = 'https://docs.google.com/spreadsheets/d/sample-' + k + '/edit'; });
 const out = path.join(__dirname, 'sample-dashboard.json');
