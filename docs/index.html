@@ -421,6 +421,15 @@ h3.sec { font-size: 12px; color: var(--muted); font-weight: 650; margin: 18px 0 
   .legend button { min-height: 36px; }
   .issue .acts { gap: 10px; }
   .brief li { min-height: 48px; }
+  .foot a { padding: 14px 4px; } /* inline padding: bigger tap area, same layout */
+}
+/* Small phones (iPhone SE, 320-360px): header and sync table must fit */
+@media (max-width: 360px) {
+  .hdr { gap: 6px; } .hdr > div:first-child { min-width: 0; }
+  .hdr h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hdr-r { gap: 6px; } #look { display: none; } /* shortcut: no look picker under 360px; pick it on a bigger screen, it is saved per device */
+  .hdr .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .synct td { padding: 8px 3px; } .synct td:first-child { width: auto !important; } .synct .st { white-space: normal; }
 }
 /* Phones turned sideways: keep the header slim */
 @media (max-height: 500px) and (orientation: landscape) {
@@ -431,6 +440,7 @@ h3.sec { font-size: 12px; color: var(--muted); font-weight: 650; margin: 18px 0 
   .tab { padding: 8px 12px 9px; }
   .icon-btn { height: 34px; min-height: 34px; }
   .view { padding-top: 12px; }
+  .bnav { padding-top: 2px; padding-bottom: max(2px, env(safe-area-inset-bottom)); } .bnav button { padding: 4px 0; } .bnav button > span:not(.badge) { display: none; }
 }
 /* 16px text in fields stops iPhone zooming in when you tap them */
 input, select, textarea { font-size: 16px !important; }
