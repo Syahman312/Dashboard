@@ -689,7 +689,13 @@ html[data-look] :is(#v-home .tiles > .tile:first-child, #v-overview > .strip > .
   <section class="setup" id="setup" hidden>
     <img class="logo" alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1024 1024'%3E%3Crect width='1024' height='1024' fill='%230f1218'/%3E%3Crect x='282' y='572' width='120' height='200' rx='60' fill='%234f8cff' opacity='.45'/%3E%3Crect x='452' y='442' width='120' height='330' rx='60' fill='%234f8cff' opacity='.72'/%3E%3Crect x='622' y='312' width='120' height='460' rx='60' fill='%234f8cff'/%3E%3Ccircle cx='342' cy='384' r='60' fill='%23f5b74e'/%3E%3C/svg%3E">
     <h2>Connect your dashboard</h2>
-    <div class="muted">Done once. Both values stay on this device.</div>
+    <div class="muted">Done once on each device.</div>
+    <div class="card" id="g-row" hidden>
+      <button class="btn" type="button" id="g-signin">Sign in with Google</button>
+      <div class="err" id="g-err"></div>
+      <div class="faint" style="font-size:12.5px;margin-top:6px">Only the Google account that owns the dashboard gets in.</div>
+    </div>
+    <div class="faint" id="g-or" style="text-align:center;margin:10px 0" hidden>or use an access key</div>
     <form class="card" id="setup-form" autocomplete="off">
       <div id="cfg-app-row">
       <label for="cfg-app">Web app URL (ends in /exec)</label>
@@ -1462,14 +1468,14 @@ html[data-look] :is(#v-home .tiles > .tile:first-child, #v-overview > .strip > .
       // The key travels in the request body, so it never appears in an address or a log of addresses.
       // text/plain keeps this a "simple" request (no CORS preflight, which Apps Script cannot answer).
       fetch(CFG.app, {
-        method: 'POST', body: JSON.stringify({ key: CFG.key, force: !!force }),
+        method: 'POST', body: JSON.stringify(CFG.sess ? { sess: CFG.sess, force: !!force } : { key: CFG.key, force: !!force }),
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'follow'
       })
         .then(function (r) { if (!r.ok) throw new Error('The web app answered ' + r.status); return r.json(); })
         .then(function (res) {
           if (res && res.ok) return done(res.data);
-          if (res && /locked|access key/i.test(res.error || '')) { showSetup('That key was not accepted. Enter the current key (run createAccessKey for a new one).'); setLoading(false); return; }
+          if (res && /locked|access key/i.test(res.error || '')) { showSetup(CFG.sess ? 'You were signed out. Sign in with Google again.' : 'That key was not accepted. Enter the current key (run createAccessKey for a new one).'); setLoading(false); return; }
           throw new Error(res && res.error || 'Unexpected answer from the web app');
         })
         .catch(function (e) {
@@ -1512,6 +1518,8 @@ html[data-look] :is(#v-home .tiles > .tile:first-child, #v-overview > .strip > .
    *   setup  — home-screen app that has not been connected yet
    * ======================================================= */
   var APP_RE = /^https:\/\/script\.google\.com\/(a\/[^\/]+\/)?macros\/s\/[\w-]+\/(exec|dev)$/;
+  // Your web app's address (no key in it). Lets Sign in with Google work without typing anything.
+  var DEFAULT_APP = 'https://script.google.com/macros/s/AKfycbwIPb3KBthFbNP0Yaj6kVsUG9b0y_0s-oNdsq89yGNaWLco46W9CMfwI_95kG2GfrM/exec';
   var CFG = readConfig();
   var MODE = (window.google && google.script && google.script.run) ? (CFG ? 'gas' : 'setup-gas')
     : CFG && CFG.app ? 'remote'
@@ -1525,7 +1533,7 @@ html[data-look] :is(#v-home .tiles > .tile:first-child, #v-overview > .strip > .
     scrubAddress();
     try {
       var c = JSON.parse(lsGet(LS.cfg) || 'null');
-      if (c && c.key) return { app: APP_RE.test(c.app || '') ? c.app : null, key: c.key };
+      if (c && (c.key || c.sess)) return { app: APP_RE.test(c.app || '') ? c.app : null, key: c.key || '', sess: c.sess || '' };
     } catch (e) { /* ignore */ }
     return null;
   }
@@ -1544,7 +1552,13 @@ html[data-look] :is(#v-home .tiles > .tile:first-child, #v-overview > .strip > .
     $('cfg-err').textContent = msg || '';
     var keyOnly = MODE === 'gas' || MODE === 'setup-gas';
     $('cfg-app-row').hidden = keyOnly;
-    if (CFG && CFG.app) { $('cfg-app').value = CFG.app; }
+    $('g-row').hidden = $('g-or').hidden = keyOnly;
+    $('cfg-app').value = (CFG && CFG.app) || DEFAULT_APP;
+    $('g-err').textContent = '';
+    if (!keyOnly) {
+      if (CFG && CFG.sess) { $('g-err').textContent = msg || ''; $('cfg-err').textContent = ''; }
+      prepGoogle($('cfg-app').value).catch(function (e) { $('g-err').textContent = e && e.message || String(e); });
+    }
     $('cfg-key').value = '';
     $('cfg-note').innerHTML = 'The key is saved only on this device. Never put it in a link or bookmark.' +
       (!keyOnly && isIOS && !isStandalone() ? '<br><b>iPhone/iPad:</b> add this page to your Home Screen first (Share → Add to Home Screen), then open it from the icon and connect there. The home-screen app keeps its own storage.' : '');
@@ -1556,7 +1570,11 @@ html[data-look] :is(#v-home .tiles > .tile:first-child, #v-overview > .strip > .
     var app = keyOnly ? null : $('cfg-app').value.trim().replace(/\?.*$/, ''), key = $('cfg-key').value.trim();
     if (!keyOnly && !APP_RE.test(app)) { $('cfg-err').textContent = 'That is not an Apps Script web app URL ending in /exec.'; return; }
     if (key.length < 20) { $('cfg-err').textContent = 'The key looks too short. Copy it again from the execution log.'; return; }
-    CFG = { app: app, key: key }; MODE = keyOnly ? 'gas' : 'remote';
+    connect({ app: app, key: key }, keyOnly);
+  });
+
+  function connect(cfg, keyOnly) {
+    CFG = cfg; MODE = keyOnly ? 'gas' : 'remote';
     lsSet(LS.cfg, JSON.stringify(CFG));   // this device only; never the address
     lsRemove(LS.data);
     scrubAddress();
@@ -1567,6 +1585,47 @@ html[data-look] :is(#v-home .tiles > .tile:first-child, #v-overview > .strip > .
     renderNav();
     $('v-' + S.view).innerHTML = '<div class="grid g-21"><div class="skel"></div><div class="skel"></div></div>';
     load(true);
+  }
+
+  // Sign in with Google: Google hands this page a short-lived token, the web app checks whose it is
+  // and returns a device pass. The token is used once; only the pass is kept on this device.
+  function postApp(app, body) {
+    return fetch(app, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'follow' }).then(function (r) { return r.json(); });
+  }
+  function gsi() {
+    if (window.google && google.accounts && google.accounts.oauth2) return Promise.resolve();
+    return new Promise(function (res, rej) {
+      var sc = document.createElement('script'); sc.src = 'https://accounts.google.com/gsi/client';
+      sc.onload = res; sc.onerror = function () { rej(new Error('Could not load Google sign-in. Check the internet.')); };
+      document.head.appendChild(sc);
+    });
+  }
+  // Loaded when the connect screen opens, so the tap opens Google's window at once (a late popup gets blocked)
+  var gClient = null, gApp = '';
+  function gStop(e) { $('g-signin').disabled = false; $('g-err').textContent = e && e.message || String(e); }
+  function prepGoogle(app) {
+    gApp = app; gClient = null;
+    return Promise.all([postApp(app, { action: 'hello' }), gsi()]).then(function (r) {
+      if (!r[0].clientId) throw new Error(r[0].ok ? 'Add DASH_CLIENT_ID in the script\'s Script Properties first.' : 'Update the web app first (npm run deploy).');
+      gClient = google.accounts.oauth2.initTokenClient({ client_id: r[0].clientId, scope: 'openid email',
+        callback: function (t) {
+          if (t.error) return gStop(new Error('Google sign-in stopped: ' + t.error));
+          postApp(gApp, { action: 'signin', at: t.access_token }).then(function (res) {
+            if (!res.ok) throw new Error(res.error || 'Sign-in failed');
+            $('g-signin').disabled = false; connect({ app: gApp, sess: res.sess }, false);
+          }).catch(gStop);
+        },
+        error_callback: function (e) { gStop(new Error(e && e.type === 'popup_closed' ? 'Sign-in window closed.' : 'Google sign-in failed. Tap again.')); }
+      });
+    });
+  }
+  $('g-signin').addEventListener('click', function () {
+    var app = $('cfg-app').value.trim().replace(/\?.*$/, '') || DEFAULT_APP;
+    if (!APP_RE.test(app)) { gStop(new Error('The web app URL below is not an Apps Script URL ending in /exec.')); return; }
+    $('g-err').textContent = '';
+    if (gClient && gApp === app) { this.disabled = true; gClient.requestAccessToken({ prompt: '' }); return; }
+    prepGoogle(app).then(function () { $('g-err').textContent = 'Ready. Tap Sign in with Google again.'; }).catch(gStop);
   });
 
   function installHint() {

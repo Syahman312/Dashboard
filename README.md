@@ -88,6 +88,13 @@ One-time setup:
    **Android:** open the same link in Chrome, enter the URL and key, then **⋮ → Add to Home screen**.
 5. **Browser version** (`…/exec`, no key in the address): it asks for the key once and remembers it.
 
+**Sign in with Google (no key to type):** in Apps Script → Project Settings → Script Properties, add
+`DASH_CLIENT_ID` = the Google Client ID from Ledger's Settings (same client, same `syahman312.github.io` origin).
+Run `npm run deploy`. The home-screen app then shows **Sign in with Google**; only the Google account that owns the
+script gets in (add more, comma-separated, in `DASH_EMAILS`). Each device keeps a pass for 180 days. Lost a phone?
+Run **`signOutEverywhere`** in the editor. This works on the GitHub Pages app only; the `…/exec` browser page still
+uses the key.
+
 To lock out a lost device or a leaked key, run `createAccessKey` again and enter the new key on your own devices
 (footer → **Connection settings**).
 

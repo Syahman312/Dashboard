@@ -36,17 +36,20 @@ function fakeSpreadsheet(tabs) {
 function load(props) {
   const context = {
     console,
-    Utilities: { formatDate, getUuid: () => require('crypto').randomUUID() },
+    Utilities: { formatDate, getUuid: () => require('crypto').randomUUID(), DigestAlgorithm: { SHA_256: 'sha256' },
+      computeDigest: (alg, s) => Array.from(require('crypto').createHash(alg).update(s).digest()).map(b => (b > 127 ? b - 256 : b)) },
     Logger: { log: () => {} },
     PropertiesService: { getScriptProperties: () => ({
       getProperty: k => (props || {})[k] || null,
-      setProperty: (k, v) => { props[k] = v; }
+      setProperty: (k, v) => { props[k] = v; },
+      deleteProperty: k => { delete props[k]; },
+      getProperties: () => Object.assign({}, props)
     }) },
     ContentService: {
       MimeType: { JSON: 'application/json' },
       createTextOutput: body => ({ body, setMimeType() { return this; } })
     },
-    Session: { getActiveUser: () => ({ getEmail: () => (props || {}).__user || '' }) },
+    Session: { getActiveUser: () => ({ getEmail: () => (props || {}).__user || '' }), getEffectiveUser: () => ({ getEmail: () => (props || {}).__owner || '' }) },
     CacheService: { getScriptCache: () => ({ get: () => null, put: () => {}, getAll: () => ({}), putAll: () => {} }) }
   };
   vm.createContext(context);

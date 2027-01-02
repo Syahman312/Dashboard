@@ -34,6 +34,7 @@ var ICON_URL = 'https://raw.githubusercontent.com/Syahman312/Dashboard/claude/qu
  * Two ways in, and the access key is never part of an address:
  *   GET  /exec          the dashboard page; it asks for the key once and keeps it on the device
  *   POST /exec          the data, for the home-screen app; body is {"key": "...", "force": true}
+ *                       or {"sess": "..."} after Sign in with Google (see googleSignIn_)
  * Addresses end up in browser history, bookmarks, chats and logs, so a key in a
  * link (…?key=) is refused rather than checked.
  */
@@ -55,7 +56,60 @@ function doGet(e) {
 function doPost(e) {
   var body = {};
   try { body = JSON.parse((e && e.postData && e.postData.contents) || '{}') || {}; } catch (err) { body = {}; }
-  return jsonResponse_({ key: body.key, force: body.force === true ? '1' : '' });
+  // Sign in with Google: the client ID is public (it is in every Google sign-in page), so "hello" may share it
+  if (body.action === 'hello') return jsonOut_({ ok: true, clientId: PropertiesService.getScriptProperties().getProperty('DASH_CLIENT_ID') || '' });
+  if (body.action === 'signin') return jsonOut_(googleSignIn_(body.at));
+  return jsonResponse_({ key: body.key, sess: body.sess, force: body.force === true ? '1' : '' });
+}
+
+/* ---------- Sign in with Google (same Client ID as Ledger) ----------
+ * The page gets a Google access token and sends it once. Google says whose it is;
+ * only the account that owns this script (or DASH_EMAILS) gets a device pass back.
+ * The pass is stored hashed, lasts SESSION_DAYS, and signOutEverywhere ends them all. */
+var SESSION_DAYS = 180;
+
+function googleSignIn_(at) {
+  var props = PropertiesService.getScriptProperties(), cid = props.getProperty('DASH_CLIENT_ID');
+  if (!cid) return { ok: false, error: 'Sign in with Google is off: add DASH_CLIENT_ID (the Client ID from Ledger\'s Settings) in Script Properties.' };
+  if (!/^[\w.\-~+\/]{20,4096}$/.test(String(at || ''))) return { ok: false, error: 'Google did not accept this sign-in. Try again.' };
+  var r = UrlFetchApp.fetch('https://oauth2.googleapis.com/tokeninfo?access_token=' + encodeURIComponent(at), { muteHttpExceptions: true }), t = {};
+  try { t = JSON.parse(r.getContentText() || '{}'); } catch (err) { t = {}; }
+  if (r.getResponseCode() !== 200 || !t.email) return { ok: false, error: 'Google did not accept this sign-in. Try again.' };
+  if (t.aud !== cid && t.azp !== cid) return { ok: false, error: 'This sign-in is for a different app. Check DASH_CLIENT_ID.' };
+  if (String(t.email_verified) !== 'true') return { ok: false, error: 'Verify your Google email address first.' };
+  var email = String(t.email).toLowerCase();
+  if (allowedEmails_().indexOf(email) < 0) return { ok: false, error: email + ' may not open this dashboard. Sign in with the Google account that owns it.' };
+  var sess = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
+  props.setProperty('s_' + sha256_(sess), JSON.stringify({ email: email, at: Date.now() }));
+  return { ok: true, sess: sess, email: email };
+}
+
+function allowedEmails_() {
+  var own = ''; try { own = Session.getEffectiveUser().getEmail(); } catch (err) { own = ''; }
+  var more = PropertiesService.getScriptProperties().getProperty('DASH_EMAILS') || '';
+  return (own + ',' + more).split(',').map(function (x) { return x.trim().toLowerCase(); }).filter(String);
+}
+
+/** True for a live device pass. Passes of removed accounts or older than SESSION_DAYS are deleted. */
+function sessionOk_(sess) {
+  if (!/^[0-9a-f]{64}$/.test(String(sess || ''))) return false;
+  var props = PropertiesService.getScriptProperties(), k = 's_' + sha256_(sess), v = null;
+  try { v = JSON.parse(props.getProperty(k) || 'null'); } catch (err) { v = null; }
+  if (!v) return false;
+  if (Date.now() - v.at > SESSION_DAYS * 864e5 || allowedEmails_().indexOf(v.email) < 0) { props.deleteProperty(k); return false; }
+  return true;
+}
+
+function sha256_(s) {
+  return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, s).map(function (b) { return ((b + 256) % 256 + 0x100).toString(16).slice(1); }).join('');
+}
+
+/** Run from the editor if a phone is lost: every device has to sign in again. */
+function signOutEverywhere() {
+  editorOnly_();
+  var props = PropertiesService.getScriptProperties(), all = props.getProperties(), n = 0;
+  Object.keys(all).forEach(function (k) { if (/^s_[0-9a-f]{64}$/.test(k)) { props.deleteProperty(k); n++; } });
+  Logger.log(n + ' device(s) signed out.');
 }
 
 function jsonOut_(obj) {
@@ -65,7 +119,7 @@ function jsonOut_(obj) {
 function jsonResponse_(p) {
   var body;
   try {
-    checkKey_(p.key);
+    if (!sessionOk_(p.sess)) { if (p.sess && !p.key) throw new Error('locked: signed out'); checkKey_(p.key); }
     body = '{"ok":true,"data":' + getDashboardJson_(p.force === '1') + '}';
   } catch (err) {
     body = JSON.stringify({ ok: false, error: String(err && err.message || err) });

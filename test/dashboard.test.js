@@ -260,6 +260,47 @@ test('access key protects the data and never travels in a link', () => {
   assert.ok(JSON.parse(gs.getDashboard(true, props.DASH_KEY)).sources);
 });
 
+test('Sign in with Google: only the owner gets a device pass, and it can be ended', () => {
+  const props = Object.assign({}, PROPS, { __owner: 'Me@Example.com' });
+  const gs = load(props);
+  gs.SpreadsheetApp = { openById: id => fakeSpreadsheet(BOOKS[id]) };
+  const post = body => JSON.parse(gs.doPost({ postData: { contents: JSON.stringify(body) } }).body);
+  const TOK = 'ya29.' + 'a'.repeat(40);
+  let info = {};
+  gs.UrlFetchApp = { fetch: () => ({ getResponseCode: () => (info.email ? 200 : 400), getContentText: () => JSON.stringify(info) }) };
+
+  assert.match(post({ action: 'signin', at: TOK }).error, /DASH_CLIENT_ID/);
+  props.DASH_CLIENT_ID = 'cid.apps.googleusercontent.com';
+  assert.equal(post({ action: 'hello' }).clientId, 'cid.apps.googleusercontent.com');
+
+  info = {};
+  assert.match(post({ action: 'signin', at: TOK }).error, /did not accept/);
+  info = { email: 'me@example.com', email_verified: 'true', aud: 'other-app' };
+  assert.match(post({ action: 'signin', at: TOK }).error, /different app/);
+  info = { email: 'someone@example.com', email_verified: 'true', aud: props.DASH_CLIENT_ID };
+  assert.match(post({ action: 'signin', at: TOK }).error, /may not open/);
+  info = { email: 'me@example.com', email_verified: 'false', aud: props.DASH_CLIENT_ID };
+  assert.match(post({ action: 'signin', at: TOK }).error, /Verify/);
+
+  info = { email: 'me@example.com', email_verified: 'true', aud: props.DASH_CLIENT_ID };
+  const s = post({ action: 'signin', at: TOK });
+  assert.equal(s.ok, true);
+  assert.match(s.sess, /^[0-9a-f]{64}$/);
+  assert.ok(!Object.keys(props).some(k => k.includes(s.sess)), 'pass is stored hashed');
+
+  assert.equal(post({ sess: s.sess, force: true }).ok, true, 'pass opens the data with no key');
+  assert.match(post({ sess: 'f'.repeat(64) }).error, /signed out/);
+
+  props.__user = 'me@example.com'; gs.signOutEverywhere(); delete props.__user;
+  assert.equal(post({ sess: s.sess }).ok, false, 'signed out everywhere');
+
+  const s2 = post({ action: 'signin', at: TOK });
+  const k = Object.keys(props).find(x => x.startsWith('s_'));
+  props[k] = JSON.stringify({ email: 'me@example.com', at: Date.now() - 181 * 864e5 });
+  assert.equal(post({ sess: s2.sess }).ok, false, 'old passes expire');
+  assert.equal(props[k], undefined);
+});
+
 test('no page puts the key into an address', () => {
   const fs = require('fs');
   const html = fs.readFileSync(require('path').join(__dirname, '..', 'apps-script', 'Index.html'), 'utf8');
